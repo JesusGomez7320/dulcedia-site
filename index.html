@@ -507,8 +507,27 @@
 
 #film-emulation .video-comparison{margin:36px 0 0}#film-emulation .video-comparison figcaption{font-size:13px;color:var(--muted);margin-top:12px}#film-emulation .video-play{border-color:var(--ink)}#film-emulation .video-play:focus-visible{outline-color:var(--ink)}
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1397588455647357');
+fbq('track', 'PageView');
+// Remember a sent inquiry so the thank-you page can count it once.
+document.addEventListener('submit', function(e){
+  if(e.target.getAttribute('name') === 'inquire'){ try{ sessionStorage.setItem('inquirySent', '1'); }catch(_){} }
+});
+</script>
+<!-- End Meta Pixel Code -->
 </head>
 <body class="no-js">
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1397588455647357&amp;ev=PageView&amp;noscript=1"></noscript>
   <a class="sr-only" href="#main">Skip to content</a>
   <div class="cursor" id="cursor" aria-hidden="true"></div>
 
@@ -1137,6 +1156,7 @@
     <div class="wrap"><a href="/san-clemente-wedding-photographer-videographer/">San Clemente Wedding Photography &amp; Videography</a></div>
     <div class="wrap">
       <p class="sub">© <span id="year"></span> Dulce Día Cine • Southern California</p>
+      <p style="margin:10px 0 0;font-size:13px;color:var(--muted)">We use cookies and the Meta Pixel to measure and personalize ads. <a href="/privacy/" style="text-decoration:underline;text-underline-offset:3px">Privacy &amp; ad choices</a></p>
     </div>
   </footer>
 

@@ -290,6 +290,19 @@
     $('#' + t.dataset.tab).querySelectorAll('.rv').forEach(e => e.classList.add('in'));
   });
 
+  /* ---------- Pinterest: accept a board, not a pin, a profile or a search ---------- */
+  window.pinBoard = raw => {
+    let u = raw.trim(); if (!u) return {};
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    let l; try { l = new URL(u); } catch { return { error: 'That doesn’t look like a link. Copy it from Pinterest and try again.' }; }
+    if (/^(www\.)?pin\.it$/.test(l.hostname) && l.pathname.length > 1) return { url: 'https://pin.it' + l.pathname };
+    if (!/(^|\.)pinterest\.(com|ca|co\.uk|com\.au|com\.mx|[a-z]{2})$/.test(l.hostname)) return { error: 'This spot is just for a Pinterest board link.' };
+    const p = l.pathname.split('/').filter(Boolean);
+    if (p[0] === 'pin') return { error: 'That’s a single pin. Open your board and copy the board’s link.' };
+    if (p.length < 2 || /^(search|ideas|today|settings|_.*)$/.test(p[0]) || /^_/.test(p[1])) return { error: 'We need the link to one board. Open your board, tap Share, then Copy link.' };
+    return { url: `https://${l.hostname}/${p.join('/')}/` };
+  };
+
   /* ---------- inquiry form ---------- */
   const form = $('form[name=inquire]');
   const attach = (base, extras, total, service) => {
@@ -308,6 +321,28 @@
     if (d) d.addEventListener('submit', e => { e.preventDefault(); $('#date').value = $('input', d).value; toForm(); });
     const want = new URLSearchParams(location.search).get('service');
     if (want) $$('input[name=service]', form).forEach(i => { if (i.value === want) i.checked = true; });
+    // Photo picks from the planner. They're offered here, and go along only if the couple ticks the box.
+    const box = $('.sendpicks'), tick = $('#sendpicks'), pin = $('#pinterest'), pinf = $('.pinf'), always = !pinf.hidden; let picks = { shots: [], board: '' }, put = '';
+    const sync = () => {
+      const { shots, board } = picks, on = tick.checked && !box.hidden;
+      $('#shots_they_like').value = on ? shots.map(s => s.t).join(', ') : '';
+      $('#shot_photos').value = on ? shots.map(s => new URL(s.src, location.origin).href).join('\n') : '';
+      if (on && board && (!pin.value || pin.value === put)) pin.value = put = board;
+      else if ((!on || !board) && put && pin.value === put) pin.value = put = '';
+      pin.setCustomValidity(''); pinf.hidden = !always && !pin.value;
+    };
+    const paint = p => {
+      picks = { shots: Array.isArray(p.shots) ? p.shots.filter(s => s && typeof s.t === 'string' && /^\/assets\/web\/[\w/-]+\.webp$/.test(s.src)) : [], board: window.pinBoard(String(p.board || '')).url || '' };
+      const n = picks.shots.length; box.hidden = !n && !picks.board; if (box.hidden) tick.checked = false;
+      $('span', box).textContent = `Include ${[n && `the ${n === 1 ? 'photo' : n + ' photos'} we picked`, picks.board && 'our Pinterest board'].filter(Boolean).join(' and ')}`;
+      $('.thumbs', box).replaceChildren(...picks.shots.map(s => { const i = new Image(); i.src = s.src; i.alt = i.title = s.t; return i; })); sync();
+    };
+    tick.addEventListener('change', sync);
+    addEventListener('picks', e => paint(e.detail));
+    addEventListener('sendpicks', () => { tick.checked = true; sync(); toForm(); });
+    try { const p = JSON.parse(localStorage.getItem('dulcedia-picks')); if (p) paint(p); } catch {}
+    pin.addEventListener('input', () => pin.setCustomValidity(''));
+    pin.addEventListener('change', () => { const v = window.pinBoard(pin.value); if (v.url) pin.value = v.url; pin.setCustomValidity(v.error || ''); if (v.error) pin.reportValidity(); });
     form.addEventListener('submit', () => { try { sessionStorage.setItem('inquirySent', '1'); } catch (_) {} });
   }
   $$('input[type=date]').forEach(i => { const n = new Date(); i.min = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; });

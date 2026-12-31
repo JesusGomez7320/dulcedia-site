@@ -12,11 +12,17 @@
   /* ---------- saved plan ---------- */
   const KEY = 'dulcedia-plan', fresh = () => ({
     a: '', b: '', date: '', place: '', people: [], edits: {}, hidden: [], custom: [], helpA: '', helpB: '',
-    t: { start: '16:00', len: 30, set: '', look: 'yes', hours: 8, d1: 0, d2: 0 }, poses: [], links: [], feel: '', must: '', skip: ''
+    t: { start: '16:00', len: 30, set: '', look: 'yes', hours: 8, d1: 0, d2: 0 }, poses: [], board: '', links: [], feel: '', must: '', skip: ''
   });
   let P = fresh();
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) P = { ...fresh(), ...s, t: { ...fresh().t, ...s.t } }; } catch {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} };
+  // The inquiry form reads only this short list: the shots they picked and their board. Family names never go with it.
+  const share = () => {
+    const shots = $$('[data-pose]').filter(b => P.poses.includes(b.dataset.pose)).map(b => ({ t: b.dataset.label, src: b.dataset.src }));
+    try { shots.length || P.board ? localStorage.setItem('dulcedia-picks', JSON.stringify({ shots, board: P.board })) : localStorage.removeItem('dulcedia-picks'); } catch {}
+    dispatchEvent(new CustomEvent('picks', { detail: { shots, board: P.board } }));
+  };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} share(); };
   const uid = () => Math.random().toString(36).slice(2, 9);
   const first = s => s.trim().split(/\s+/)[0];
   const A = () => first(P.a) || 'Partner one', B = () => first(P.b) || 'Partner two';
@@ -247,11 +253,19 @@
     P.links.push({ u, n: n.value.trim() }); f.value = n.value = ''; commit(); drawLinks(); f.focus({ preventScroll: true });
   });
   $$('[data-pose]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.pose; P.poses = P.poses.includes(k) ? P.poses.filter(q => q !== k) : [...P.poses, k]; save(); drawPoses(); }));
+  const bf = $('#pl-board'), be = $('#pl-badboard');
+  bf.addEventListener('input', () => { be.hidden = true; const v = window.pinBoard(bf.value); P.board = v.url || ''; save(); });
+  bf.addEventListener('change', () => { const v = window.pinBoard(bf.value); be.textContent = v.error || ''; be.hidden = !v.error; if (v.url) bf.value = v.url; });
+  $('#pl-send').addEventListener('click', () => {
+    const v = window.pinBoard(bf.value); if (v.error) { be.textContent = v.error; be.hidden = false; return bf.focus(); }
+    if (!P.poses.length && !P.board) { say('Pick a few poses or add your board first'); $('#pl-poses').textContent = 'Pick a few first, then send them.'; $('[data-pose]').focus(); return; }
+    share(); dispatchEvent(new CustomEvent('sendpicks'));
+  });
   const reset = $('#pl-reset'); let sure = 0;
   reset.addEventListener('click', () => {
     if (!sure) { reset.textContent = 'Tap again to erase everything'; sure = setTimeout(() => { sure = 0; reset.textContent = 'Start over'; }, 4000); return; }
     clearTimeout(sure); sure = 0; reset.textContent = 'Start over'; P = fresh(); try { localStorage.removeItem(KEY); } catch {}
-    fill(); names(); drawPeople(); drawLinks(); drawPoses(); drawGroups(); drawTime(); say('Your plan was cleared');
+    fill(); bf.value = ''; be.hidden = true; share(); names(); drawPeople(); drawLinks(); drawPoses(); drawGroups(); drawTime(); say('Your plan was cleared');
   });
 
   /* ---------- PDF: each page is drawn, so any name in any alphabet prints correctly ---------- */
@@ -312,7 +326,7 @@
       await title('Timeline');
       for (const e of ev) await block([[e.title + (e.late ? ' (after coverage ends)' : ''), 'b'], [e.text, 's']], M + 76, W - 2 * M - 76, 6, y0 => { c.font = `600 11px ${D}`; c.fillStyle = '#A9323D'; c.fillText(clock(e.at), M, y0 + 16); });
       if (tips.length) { y += 6; await block([['Worth a look', 'b'], ...tips.map(s => [s, 'p'])], M, W - 2 * M); }
-      if (P.poses.length || P.links.length || P.feel || P.must || P.skip) {
+      if (P.poses.length || P.board || P.links.length || P.feel || P.must || P.skip) {
         await title('The look');
         for (const [q, k] of [['How it should feel', 'feel'], ['Photos you can’t miss', 'must'], ['Please skip', 'skip']]) if (P[k].trim()) await block([[q, 'b'], [P[k].trim(), 'p']], M, W - 2 * M);
         const ps = $$('[data-pose]').filter(b => P.poses.includes(b.dataset.pose)), cw = (W - 2 * M - 36) / 4, ch = cw * 4 / 3;
@@ -325,7 +339,8 @@
           }
           y += ch + 26;
         }
-        if (P.links.length) { y += 4; await room(50); await block([['Inspiration', 'b']], M, W - 2 * M, 2); for (const l of P.links) { const box = await block([[site(l.u) + (l.n ? ': ' + l.n : ''), 'p'], [l.u.length > 90 ? l.u.slice(0, 88) + '…' : l.u, 'r']], M, W - 2 * M, 7); if (box[3] > box[1]) links.push([box, l.u]); } }
+        const all = [...(P.board ? [{ u: P.board, n: 'our board' }] : []), ...P.links];
+        if (all.length) { y += 4; await room(50); await block([['Inspiration', 'b']], M, W - 2 * M, 2); for (const l of all) { const box = await block([[site(l.u) + (l.n ? ': ' + l.n : ''), 'p'], [l.u.length > 90 ? l.u.slice(0, 88) + '…' : l.u, 'r']], M, W - 2 * M, 7); if (box[3] > box[1]) links.push([box, l.u]); } }
       }
       await title('On the day');
       await block(['Eat breakfast, and keep water and snacks where you’re getting ready.', 'Put rings, invitations and heirlooms in one box before we arrive.', 'Give this list to one helper on each side of the family.', 'Ask family in the first photo to stay near the front after the ceremony.', 'If something runs late, let us know. We’ll rearrange so you don’t have to.'].map(s => ['•  ' + s, 'p']), M, W - 2 * M);
@@ -369,5 +384,5 @@
     setTimeout(() => { b.textContent = 'Copy the list to text'; }, 2200);
   });
 
-  fill(); names(); drawPeople(); drawGroups(); drawTime(); drawLinks(); drawPoses();
+  fill(); bf.value = P.board; share(); names(); drawPeople(); drawGroups(); drawTime(); drawLinks(); drawPoses();
 })();

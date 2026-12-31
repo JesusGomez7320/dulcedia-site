@@ -219,6 +219,41 @@
     seen(morph, on => { if (on && auto) { auto = false; setTimeout(() => fmt('tall'), 1400); } }, { threshold: .6 });
   }
 
+  /* ---------- music: plays with sound, only when tapped ---------- */
+  const tunes = $('.tunes');
+  if (tunes) {
+    const v = $('video', tunes), stage = $('.stage', tunes), tap = $('.tap', tunes), pp = $('.pp', tunes), seek = $('input', tunes), time = $('time', tunes);
+    const tabs = $$('[data-tune]', tunes), cols = $$('.bars i', tunes), cap = $('.cap', tunes); let cur = tabs[0], raf, ask = 0, jump = null;
+    const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const secs = b => b.dataset.len.split(':').reduce((m, s) => m * 60 + +s, 0);
+    const paint = p => { cols.forEach((c, i) => c.classList.toggle('past', p > 0 && i / cols.length < p)); seek.value = p * 1000; const s = p * secs(cur); seek.setAttribute('aria-valuetext', `${clock(s)} of ${cur.dataset.len}`); time.textContent = p ? clock(s) : cur.dataset.len; };
+    const tick = () => { if (v.duration && jump === null) paint(v.currentTime / v.duration); if (!v.paused) raf = requestAnimationFrame(tick); };
+    const label = () => { const on = !v.paused; tunes.classList.toggle('playing', on); [tap, pp].forEach(b => b.setAttribute('aria-label', on ? 'Pause' : 'Play with sound')); tap.dataset.cur = on ? 'Pause' : 'Listen'; };
+    const play = () => { if (!v.getAttribute('src')) v.src = `/assets/web/music/${cur.dataset.tune}.mp4`; v.muted = false; v.play().catch(() => {}); };
+    const flip = () => v.paused ? play() : v.pause();
+    tap.onclick = pp.onclick = flip;
+    v.addEventListener('play', () => { label(); cancelAnimationFrame(raf); tick(); });
+    v.addEventListener('pause', label);
+    v.addEventListener('ended', () => { v.currentTime = 0; paint(0); });
+    v.addEventListener('loadedmetadata', () => { if (jump !== null) { v.currentTime = jump * v.duration; jump = null; } });
+    seek.addEventListener('input', () => { const p = seek.value / 1000; if (v.duration) v.currentTime = p * v.duration; else { jump = p; play(); } paint(p); });
+    tabs.forEach(b => b.addEventListener('click', () => {
+      if (b === cur) return void flip();
+      cur = b; jump = null; const my = ++ask; v.pause();
+      tabs.forEach(t => { t.setAttribute('aria-pressed', t === b); t.closest('li').classList.toggle('on', t === b); });
+      stage.classList.add('swap'); stage.classList.toggle('tall', b.dataset.tall === '1');
+      cap.textContent = b.dataset.cap; v.setAttribute('aria-label', b.dataset.alt);
+      b.dataset.p.split(',').forEach((h, i) => cols[i].style.height = h + '%');
+      v.poster = `/assets/web/music/${b.dataset.tune}.webp`; v.src = `/assets/web/music/${b.dataset.tune}.mp4`; paint(0);
+      play();   // started inside the tap, so phones allow the sound
+      setTimeout(() => { if (my === ask) stage.classList.remove('swap'); }, calm ? 0 : 380);
+      if (phone.matches && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+    }));
+    seen(tunes, on => { if (!on) v.pause(); });
+    document.addEventListener('click', e => { if (e.target.closest('.play')) v.pause(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); });
+  }
+
   /* ---------- film look demo ---------- */
   const look = $('.look');
   if (look) {
@@ -267,10 +302,11 @@
     $('.got span').textContent = [base, extras].filter(Boolean).join(', ') + (total && !base.includes(total) || extras ? `. Estimate: ${total}` : '');
     if (service) { const r = $$('input[name=service]', form).find(i => i.value === service); if (r) r.checked = true; }
   };
-  const toForm = () => { const c = $('#contact'); c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); setTimeout(() => $('#name').focus({ preventScroll: true }), calm ? 0 : 900); };
+  const toForm = (id = 'name') => { const song = id === 'song'; $(song ? '#song' : '#contact').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: song ? 'center' : 'start' }); setTimeout(() => $('#' + id).focus({ preventScroll: true }), calm ? 0 : 900); };
   if (form) {
     $('.got button').onclick = () => attach('', '', '');
     $$('[data-pick]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); attach(b.dataset.pick, '', b.dataset.total, b.dataset.service); toForm(); }));
+    $$('[data-song]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toForm('song'); }));
     const d = $('.datebar');
     if (d) d.addEventListener('submit', e => { e.preventDefault(); $('#date').value = $('input', d).value; toForm(); });
     const want = new URLSearchParams(location.search).get('service');

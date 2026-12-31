@@ -7,6 +7,21 @@
   <meta name="description" content="Dulce Día Cine is a San Clemente wedding videography and photography studio creating documentary-style, raw, natural, vintage and filmic wedding films throughout Orange County, San Diego, Los Angeles and Southern California." />
   <meta name="keywords" content="documentary wedding videographer, natural wedding videography, cinematic wedding films, vintage wedding video, film wedding photography, San Clemente wedding videographer, Orange County wedding photographer" />
 
+  <!-- Favicons & social thumbnail -->
+  <link rel="icon" href="/assets/favicon.PNG" type="image/png">
+  <link rel="shortcut icon" href="/assets/favicon.PNG" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/favicon.PNG">
+  <meta name="theme-color" content="#F7F6F2">
+
+  <!-- Open Graph / Social preview -->
+  <meta property="og:title" content="Dulce Día Cine | Cinematic Wedding Films – Southern California">
+  <meta property="og:description" content="From Hollywood sets to wedding vows — cinematic wedding films across Southern California. Documentary approach, organic feel, editorial polish.">
+  <meta property="og:image" content="/assets/favicon.PNG">
+  <meta property="og:image:alt" content="Dulce Día Cine logo">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="/assets/favicon.PNG">
+
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -162,6 +177,11 @@
     .pkgs{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
     @media (max-width:980px){.pkgs{grid-template-columns:1fr}}
     .pkg{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:28px}
+    .photography-pkgs .pkg{display:flex;flex-direction:column;min-width:0}
+    .photography-pkgs .pkg h3{min-height:3.5em}
+    .photography-pkgs .pkg > .sub:last-child{margin-top:auto !important;padding-top:10px}
+    #addonsList .b-option{flex-wrap:wrap}
+    #addonsList .b-option .title{flex:1;min-width:0;overflow-wrap:anywhere}
     .price{font-weight:800;margin:10px 0 16px;font-size:22px}
     .eyebrow{font-size:12px;letter-spacing:.28em;color:var(--muted);margin-bottom:8px}
     .kicker{font-variant-caps:all-small-caps;letter-spacing:.18em;color:var(--ink);margin:0 0 10px}
@@ -192,11 +212,13 @@
 
     .section.dark{background:var(--dark);color:var(--dark-ink);border-top:1px solid var(--dark-line);border-bottom:1px solid var(--dark-line)}
     .section.dark .sub,.section.dark .eyebrow{color:var(--dark-sub)}
-    .film-path{margin-top:24px;padding:20px;border:1px solid var(--line);border-radius:var(--r);background:rgba(255,255,255,.55)}
-    .film-path h3{margin:0 0 6px}
     .section.dark .rule{background:var(--dark-line)}
     .testimonial{display:grid;grid-template-columns:1.1fr 1.4fr;gap:36px;align-items:start}
     @media (max-width:980px){.testimonial{grid-template-columns:1fr}}
+    /* Make the featured project's media column larger on desktop */
+    @media (min-width:981px){
+      #featured-project .testimonial{ grid-template-columns:1.6fr 1fr; }
+    }
     .t-media{position:relative;border-radius:12px;overflow:hidden;background:#000;box-shadow:var(--shadow)}
     .t-copy .eyebrow{font-size:12px;letter-spacing:.28em;color:var(--dark-sub);margin-bottom:8px}
     .t-copy blockquote{margin:0 0 14px;font-size:clamp(18px,2.1vw,24px);line-height:1.5;font-family:Playfair Display,BrandSerif,Georgia,serif}
@@ -220,7 +242,9 @@
     #folio .card img{ width:100%; height:100%; object-fit:cover; display:block; transition:transform 260ms ease; }
 
     .folio-arrow{ position:absolute; top:50%; translate:0 -50%; width:40px; height:40px; border-radius:999px; border:1px solid var(--line); background:transparent; display:grid; place-items:center; cursor:none; transition:background .15s ease, transform .15s ease, border-color .15s ease; z-index:3; }
-    .folio-arrow:hover{ background:rgba(0,0,0,.03); transform:translateY(-50%) scale(1.03); border-color:#DCD9D2; }
+    .folio-arrow:hover{ background:rgba(0,0,0,.03); transform:scale(1.03); border-color:#DCD9D2; }
+    .folio-arrow:disabled{opacity:.3;pointer-events:none}
+    #folio .vp.is-dragging{scroll-snap-type:none;scroll-behavior:auto;user-select:none}
     .folio-arrow.prev{ left:6px } .folio-arrow.next{ right:6px }
     @media (max-width:560px){ .folio-arrow{ display:none } }
 
@@ -359,9 +383,14 @@
       cursor:none;
     }
     #contact .chip:hover{ transform:translateY(-1px); background:#faf9f6; }
-    #contact form input, #contact form textarea{
+    #contact form input, #contact form textarea, #contact form select{
       padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%;
     }
+    #contact form select{
+      appearance:none;-webkit-appearance:none;color:var(--ink);padding-right:36px;
+      background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23666B74' stroke-width='1.5'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;
+    }
+    #contact form select:has(option[value=""]:checked){ color:#757575; }
     #contact .fineprint{ font-size:13px; color:var(--muted); margin-top:8px; }
 
     .testimonial-grid{ display:grid; grid-template-columns:1fr; gap:48px; }
@@ -440,9 +469,65 @@
       .b-draggable{ cursor:grab; }
       .b-draggable:active{ cursor:grabbing; }
     }
-  </style>
+
+/* Touch devices use the native pointer instead of the decorative cursor. */
+@media (pointer:coarse), (hover:none){
+  .cursor{display:none!important}
+  html,html *,html *::before,html *::after{cursor:auto!important}
+}
+
+/* Lightroom before / after */
+.edit-layout{display:grid;grid-template-columns:.85fr 1fr;gap:clamp(32px,6vw,88px);align-items:center}
+.edit-copy h2{font-size:clamp(28px,3.4vw,44px);line-height:1.25;letter-spacing:.07em;margin:12px 0 24px}
+.edit-copy .eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase}.edit-copy .btn{margin-top:12px}
+.edit-viewer{min-width:0}.edit-compare{--reveal:50%;position:relative;aspect-ratio:2832/4240;overflow:hidden;border-radius:14px;background:var(--line);isolation:isolate}
+.edit-compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.edit-compare .edit-after{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}
+.edit-label{position:absolute;top:16px;padding:5px 12px;border-radius:999px;background:rgba(14,15,18,.65);color:white;font-size:11px;letter-spacing:.12em;text-transform:uppercase;pointer-events:none}
+.edit-label.after{left:16px}.edit-label.before{right:16px}
+.edit-label-layer{position:absolute;inset:0;pointer-events:none}.edit-label-layer.after{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}.edit-label-layer.before{clip-path:inset(0 0 0 var(--reveal))}
+.edit-divider{position:absolute;top:0;bottom:0;left:var(--reveal);width:2px;background:white;transform:translateX(-50%);pointer-events:none;box-shadow:0 0 8px #0003}
+.edit-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;border-radius:50%;background:var(--bg);color:var(--ink);display:grid;place-items:center;font:22px/1 system-ui;box-shadow:0 2px 16px #0003}
+.edit-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.edit-compare:focus-within{outline:3px solid var(--ink);outline-offset:5px}
+.edit-help{text-align:center;font-size:12px;color:var(--muted);margin:14px 0}.edit-choices{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.edit-choice{flex:0 0 56px;width:56px;height:64px;padding:0;overflow:hidden;border:2px solid transparent;border-radius:6px;background:var(--line);opacity:.6;transition:opacity .2s,border-color .2s}
+.edit-choice img{display:block;width:100%;height:100%;object-fit:cover}.edit-choice[aria-pressed="true"]{opacity:1;border-color:var(--ink);outline:2px solid var(--bg);outline-offset:-4px}
+.edit-choice:hover{opacity:1}.edit-choice:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:760px){.edit-layout{grid-template-columns:1fr;gap:32px}.edit-viewer{width:100%;max-width:520px;margin:auto}.edit-copy .btn{font-size:14px}}
+.video-compare{--reveal:50%;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#080808;isolation:isolate}
+.video-compare .video-poster,.video-compare canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}.video-compare video[hidden]{display:none}
+.video-compare .graded{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}
+.video-label-layer{position:absolute;inset:0;pointer-events:none}.video-label-layer.graded{clip-path:inset(0 calc(100% - var(--reveal)) 0 0)}.video-label-layer.raw{clip-path:inset(0 0 0 var(--reveal))}
+.video-label{position:absolute;top:16px;padding:6px 10px;background:#000a;color:white;border-radius:20px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.graded .video-label{left:14px}.raw .video-label{right:14px}
+.video-divider{position:absolute;top:0;bottom:0;left:var(--reveal);width:2px;background:white;transform:translateX(-50%);pointer-events:none}
+.video-handle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#f7f6f2;color:#161616;font:22px/1 system-ui;box-shadow:0 2px 16px #0004}
+.video-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}.video-compare:focus-within{outline:3px solid #c9bba6;outline-offset:5px}
+.video-play{margin-top:12px;background:transparent;color:inherit;border:1px solid #777;border-radius:20px;padding:8px 16px;font:inherit;font-size:13px}.video-play:focus-visible{outline:2px solid white;outline-offset:3px}
+
+#film-emulation .video-comparison{margin:36px 0 0}#film-emulation .video-comparison figcaption{font-size:13px;color:var(--muted);margin-top:12px}#film-emulation .video-play{border-color:var(--ink)}#film-emulation .video-play:focus-visible{outline-color:var(--ink)}
+</style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1397588455647357');
+fbq('track', 'PageView');
+// Remember a sent inquiry so the thank-you page can count it once.
+document.addEventListener('submit', function(e){
+  if(e.target.getAttribute('name') === 'inquire'){ try{ sessionStorage.setItem('inquirySent', '1'); }catch(_){} }
+});
+</script>
+<!-- End Meta Pixel Code -->
 </head>
 <body class="no-js">
+<noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=1397588455647357&amp;ev=PageView&amp;noscript=1"></noscript>
   <a class="sr-only" href="#main">Skip to content</a>
   <div class="cursor" id="cursor" aria-hidden="true"></div>
 
@@ -464,6 +549,7 @@
 
     <nav id="navLinks" class="nav-links" aria-label="Main navigation">
       <a href="/about-us/">About Us</a>
+      <a href="#about">About</a>
       <a href="#folio">Portfolio</a>
       <a href="#experience">Experience</a>
       <a href="#process">Process</a>
@@ -480,7 +566,7 @@
       <div class="wrap">
         <h1 class="reveal serif">Capturing Emotions with Cinematic Artistry</h1>
         <div class="rule reveal" aria-hidden="true"></div>
-        <p class="sub prose reveal hero-subtitle">Dulce Día Cine is a San Clemente wedding videography studio creating cinematic wedding films throughout Orange County, San Diego, Los Angeles, and Southern California.</p>
+        <p class="sub prose reveal">Dulce Día Cine is a San Clemente wedding videography studio creating cinematic wedding films throughout Orange County, San Diego, Los Angeles, and Southern California.</p>
       </div>
     </section>
 
@@ -506,7 +592,6 @@
             <p class="reveal">
               Now back in my hometown of San Clemente, I bring that Hollywood-crafted eye to weddings across Southern California. I take time to know each couple, your vision, and the atmosphere you want to create — whether it’s an elegant celebration beneath glowing string lights or an intimate elopement on the coast. Your story is one of a kind, and your film should be too — a keepsake that lets you relive the joy, love, and magic of your day, again and again.
             </p>
-            <div class="film-path reveal"><h3 class="serif">Love the film look?</h3><p>Explore real 35mm photography, Portra and Ektar film stocks, included photo film emulation, and budget-friendly Super 8, 16mm and 35mm-inspired video looks.</p><a class="btn" href="/film-and-film-emulation/">Film &amp; Film Emulation</a></div>
           </div>
         </div>
       </div>
@@ -537,6 +622,50 @@
       </div>
     </section>
 
+    <!-- FROM THE DAY TO THE EDIT -->
+    <section id="the-edit" class="section" aria-labelledby="edit-title">
+      <div class="wrap edit-layout">
+        <div class="edit-copy">
+          <p class="eyebrow">The light. The feeling. The final frame.</p>
+          <h2 id="edit-title" class="serif">From the day<br>to the edit.</h2>
+          <p>A photograph begins with the light in front of us. The edit is where we bring back the feeling of being there: the warmth of the sun, the softness of a quiet moment, the colors that made the day yours.</p>
+          <p class="sub">In Lightroom, we thoughtfully refine exposure, white balance, and color, shaping highlights and shadows while keeping skin tones natural. Each image gets individual attention, with a consistent finish that brings your gallery together.</p>
+          <p class="sub">That same care carries into our love of film: gentle contrast, rich color, and a little nostalgia. Discover how real film and our digital film emulation process can become part of your story.</p>
+          <a class="btn" href="/film-and-film-emulation/">Explore Film &amp; Film Emulation <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="edit-viewer">
+          <div class="edit-compare" id="editCompare">
+            <img id="editBefore" src="/assets/BNA/web/1_B.jpg" alt="Photo 1 before the Lightroom edit" width="1069" height="1600" loading="lazy" decoding="async" draggable="false">
+            <img class="edit-after" id="editAfter" src="/assets/BNA/web/1_A.jpg" alt="Photo 1 after the Lightroom edit" width="1069" height="1600" loading="lazy" decoding="async" draggable="false">
+            <span class="edit-label-layer after"><span class="edit-label after">After</span></span><span class="edit-label-layer before"><span class="edit-label before">Before</span></span>
+            <span class="edit-divider" aria-hidden="true"><span class="edit-handle">‹ ›</span></span>
+            <input class="edit-range" id="editRange" type="range" min="0" max="100" value="50" aria-label="Reveal the edited photo" aria-valuetext="50% after revealed" aria-describedby="editHelp">
+          </div>
+          <p class="edit-help" id="editHelp">Drag to explore the edit · Choose a frame below</p>
+          <div class="edit-choices" role="group" aria-label="Choose a before and after photo">
+            <button class="edit-choice" type="button" data-pair="1" aria-label="Compare photo 1" aria-pressed="true"><img src="/assets/BNA/web/1_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="2" aria-label="Compare photo 2" aria-pressed="false"><img src="/assets/BNA/web/2_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="3" aria-label="Compare photo 3" aria-pressed="false"><img src="/assets/BNA/web/3_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="4" aria-label="Compare photo 4" aria-pressed="false"><img src="/assets/BNA/web/4_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="5" aria-label="Compare photo 5" aria-pressed="false"><img src="/assets/BNA/web/5_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="6" aria-label="Compare photo 6" aria-pressed="false"><img src="/assets/BNA/web/6_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="7" aria-label="Compare photo 7" aria-pressed="false"><img src="/assets/BNA/web/7_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="8" aria-label="Compare photo 8" aria-pressed="false"><img src="/assets/BNA/web/8_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="9" aria-label="Compare photo 9" aria-pressed="false"><img src="/assets/BNA/web/9_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="10" aria-label="Compare photo 10" aria-pressed="false"><img src="/assets/BNA/web/10_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="11" aria-label="Compare photo 11" aria-pressed="false"><img src="/assets/BNA/web/11_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="12" aria-label="Compare photo 12" aria-pressed="false"><img src="/assets/BNA/web/12_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="13" aria-label="Compare photo 13" aria-pressed="false"><img src="/assets/BNA/web/13_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="14" aria-label="Compare photo 14" aria-pressed="false"><img src="/assets/BNA/web/14_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="15" aria-label="Compare photo 15" aria-pressed="false"><img src="/assets/BNA/web/15_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="16" aria-label="Compare photo 16" aria-pressed="false"><img src="/assets/BNA/web/16_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="17" aria-label="Compare photo 17" aria-pressed="false"><img src="/assets/BNA/web/17_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+            <button class="edit-choice" type="button" data-pair="18" aria-label="Compare photo 18" aria-pressed="false"><img src="/assets/BNA/web/18_A.jpg" alt="" width="56" height="64" loading="lazy" decoding="async"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- FEATURED PROJECT (Vimeo) -->
     <section id="featured-project" class="section dark" aria-label="Featured Project">
       <div class="wrap testimonial">
@@ -560,7 +689,7 @@
         <div class="t-copy">
           <div class="eyebrow serif reveal">Featured Project</div>
           <h2 class="serif reveal">Adriana &amp; Grant</h2>
-          <blockquote class="reveal">There are moments in life when two paths don’t just cross — they merge. Adriana and Grant’s wedding was one of those rare days where love didn’t simply unite two people, but two families, two stories, two distinct colors that, as one bridesmaid beautifully said, blended to create something new — inseparable and luminous.</blockquote>
+          <p class="body reveal">There are moments in life when two paths don’t just cross — they merge. Adriana and Grant’s wedding was one of those rare days where love didn’t simply unite two people, but two families, two stories, two distinct colors that, as one bridesmaid beautifully said, blended to create something new — inseparable and luminous.</p>
           <p class="body reveal">It was our honor to witness and capture that transformation — to frame every laugh, tear, and glance as their worlds intertwined. What began as two lives moving toward each other became a single rhythm, a shared light. For us, documenting their celebration wasn’t just about preserving memories — it was about preserving the feeling of becoming whole together.</p>
 
           <p style="margin-top:12px">
@@ -641,6 +770,7 @@
       <div class="wrap">
         <h2 class="serif reveal">WEDDING PACKAGES</h2>
         <div class="rule reveal" aria-hidden="true"></div>
+        <h3 class="serif reveal">WEDDING VIDEOGRAPHY</h3>
         <div class="pkgs">
           <article class="pkg reveal">
             <h3 class="serif">DULCE INICIO (SWEET BEGINNING)</h3>
@@ -651,7 +781,7 @@
               <li>1–3 min Highlight Reel Video</li>
               <li>Vertical version of the highlight reel (under 1 min)</li>
             </ul>
-            <p class="sub" style="margin-top:10px"><em>Add a dedicated photographer for $900. Please reach out for details.</em></p>
+            <p class="sub" style="margin-top:10px"><em>Best for an intimate celebration or a focused timeline. Prioritize the ceremony, portraits, and the reception moments that matter most to you.</em></p>
           </article>
           <article class="pkg reveal">
             <h3 class="serif">DULCE RECUERDO (SWEET MEMORY)</h3>
@@ -663,7 +793,7 @@
               <li>1 Shortform Vertical Highlight Reel</li>
               <li>Drone Coverage</li>
             </ul>
-            <p class="sub" style="margin-top:10px"><em>Add a dedicated photographer for $1,100. Please reach out for details.</em></p>
+            <p class="sub" style="margin-top:10px"><em>A balanced choice for getting ready, the ceremony, and reception highlights. Two videographers capture more perspectives as your day unfolds.</em></p>
           </article>
           <article class="pkg reveal">
             <h3 class="serif">DULCE ETERNIDAD (SWEET ETERNITY)</h3>
@@ -676,12 +806,62 @@
               <li>3 Shortform Vertical Highlight Reels</li>
               <li>Drone Coverage</li>
             </ul>
-            <p class="sub" style="margin-top:10px"><em>Add a dedicated photographer for $1,400. Please reach out for details.</em></p>
+            <p class="sub" style="margin-top:10px"><em>Choose this collection for a fuller story of your day. Plan up to 12 hours of coverage around getting ready, your ceremony, speeches, and the celebration.</em></p>
           </article>
         </div>
-        <div class="packages-extra reveal">
-          <p><strong>Limited time promotion:</strong> Be among the first five couples to book through this current promotion and receive an extra session or a free upgrade to your package. We'll find a creative way to honour an extra session if you're outside LA County, San Diego County, or Orange County. <em>Disclaimer: This promotion cannot be used to waive travel fees.</em></p>
-          <p><strong>Customize your experience:</strong> These packages are prebuilt. Feel free to contact us to modify any package or build a custom one. Travel outside LA County, San Diego County and Orange County may include a travel fee.</p>
+        <h3 class="serif reveal" style="margin-top:32px">WEDDING PHOTOGRAPHY</h3>
+        <div class="pkgs photography-pkgs">
+          <article class="pkg reveal">
+            <h3 class="serif">DULCE INSTANTE (SWEET MOMENT)</h3>
+            <p class="price">$1,500</p>
+            <p class="sub">6 Hours</p>
+            <p class="sub"><em>“Every love story is made of beautiful moments.”</em></p>
+            <ul>
+              <li>6 Hours of Photography Coverage</li>
+              <li>1 Professional Photographer</li>
+              <li>250–350 Professionally Edited Photos</li>
+              <li>Professional Color Correction</li>
+              <li>High-Resolution Digital Images</li>
+              <li>Private Online Gallery</li>
+            </ul>
+            <p class="sub" style="margin-top:10px"><em>Add a second photographer for $600.</em></p>
+          </article>
+          <article class="pkg reveal">
+            <h3 class="serif">DULCE RETRATO (SWEET PORTRAIT)</h3>
+            <p class="price">$2,200</p>
+            <p class="sub">8 Hours</p>
+            <p class="sub"><em>“Capturing the people, emotions, and memories that make your day unforgettable.”</em></p>
+            <ul>
+              <li>8 Hours of Photography Coverage</li>
+              <li>2 Professional Photographers</li>
+              <li>300–500 Professionally Edited Photos</li>
+              <li>Professional Color Correction</li>
+              <li>High-Resolution Digital Images</li>
+              <li>Private Online Gallery</li>
+              <li>20 Preview Photos Within 7 Days</li>
+            </ul>
+            <p class="sub" style="margin-top:10px"><em>Add 3 rolls of 35mm film photography for $300.</em></p>
+          </article>
+          <article class="pkg reveal">
+            <h3 class="serif">DULCE LEGADO (SWEET LEGACY)</h3>
+            <p class="price">$2,900</p>
+            <p class="sub">All-Day Coverage (Up to 12 Hours)</p>
+            <p class="sub"><em>“A timeless collection of memories, captured with intention and preserved for generations.”</em></p>
+            <ul>
+              <li>All-Day Photography Coverage (Up to 12 Hours)</li>
+              <li>2 Professional Photographers</li>
+              <li>500–700 Professionally Edited Photos</li>
+              <li>Professional Color Correction</li>
+              <li>High-Resolution Digital Images</li>
+              <li>Private Online Gallery</li>
+              <li>30 Preview Photos Within 72 Hours</li>
+              <li>3 Rolls of 35mm Film Photography</li>
+            </ul>
+            <p class="sub" style="margin-top:10px"><em>Additional film rolls available for $65 each.</em></p>
+          </article>
+        </div>
+        <div class="packages-extra reveal" style="padding:32px 28px; min-height:80px; display:flex; align-items:center;">
+          <p style="margin:0;"><strong>Customize your experience:</strong> These packages are prebuilt. Feel free to contact us to modify any package or build a custom one. Travel outside LA County, San Diego County and Orange County may include a travel fee.</p>
         </div>
       </div>
     </section>
@@ -699,17 +879,19 @@
             <div class="b-pickers">
               <div class="b-card" aria-labelledby="videoTitle">
                 <h3 id="videoTitle" class="serif">Video Coverage</h3>
+                <p class="sub">À la carte video coverage only; edited deliverables are priced separately unless included in a package.</p>
                 <div class="b-options compact-options" id="videoOptions" role="radiogroup" aria-label="Video coverage options"></div>
               </div>
               <div class="b-card" style="margin-top:16px" aria-labelledby="photoTitle">
                 <h3 id="photoTitle" class="serif">Photography Coverage</h3>
+                <p class="sub">À la carte photography coverage is separate from the wedding photography packages above.</p>
                 <div class="b-options compact-options" id="photoOptions" role="radiogroup" aria-label="Photography coverage options"></div>
                 <p class="sub" style="margin:14px 0 0">These sample builds help us understand what you’re looking for. Want fewer hours or a different combination? Send us a message and we can build a custom package for a smaller elopement, courthouse wedding, backyard wedding, or any budget.</p>
               </div>
 
               <div class="b-card" style="margin-top:16px" aria-labelledby="addonsTitle">
                 <h3 id="addonsTitle" class="serif">Add‑Ons</h3>
-                <p class="sub" style="margin:0 0 8px">Select any add-ons. Highlight films run 3–4 minutes. The film package is approximately $300 for three rolls; add more rolls or discuss different film stocks with us. Highlight Reel and 2 Highlight Reels cannot be selected together.</p>
+                <p class="sub" style="margin:0 0 8px">Select any add-ons. A Vertical Highlight Reel is a short-form social media video. A Wedding Highlight Film is a cinematic 3–4 minute wedding video; an Extended Wedding Highlight Film runs 4–6 minutes. A Documentary Edit preserves longer wedding moments, such as the ceremony and speeches. The 35mm film photography package is $350 for three rolls; additional rolls are $65 each. Dulce Retrato offers a package-specific three-roll add-on for $300. Vertical Highlight Reel and 2 Vertical Highlight Reels cannot be selected together.</p>
                 <form id="addonsList" class="b-options" aria-label="Add-ons list" style="display: flex; flex-direction: column; gap: 8px;">
                   <!-- JS injects addon checkboxes -->
                 </form>
@@ -742,6 +924,15 @@
         <div class="rule reveal" aria-hidden="true"></div>
         <p class="body reveal">Choose genuine 35mm wedding photography, film-inspired editing for digital photos, or cinematic video emulation inspired by Super 8, 16mm, and 35mm. We’ll help you find the look and level of coverage that fits your story and budget.</p>
         <a class="btn reveal" href="/film-and-film-emulation/">Explore Film &amp; Film Emulation</a>
+<figure class="video-comparison"><div class="video-compare" id="videoCompare" aria-label="RAW and film emulation video comparison">
+<img class="video-poster" src="/assets/film-web/ag-comparison/raw-poster.jpg" alt="" width="960" height="540" loading="lazy">
+<img class="video-poster graded" src="/assets/film-web/ag-comparison/poster.jpg?v=2" alt="" width="960" height="540" loading="lazy">
+<video id="videoComparisonSource" muted playsinline preload="none" disablepictureinpicture aria-hidden="true" hidden><source src="/assets/film-web/ag-comparison/comparison.mp4?v=2" type="video/mp4"></video>
+<canvas id="videoComparisonCanvas" style="visibility:hidden" width="960" height="540" role="img" aria-label="Interactive comparison of RAW footage and film emulation"></canvas>
+<span class="video-label-layer graded"><span class="video-label">Film emulation</span></span><span class="video-label-layer raw"><span class="video-label">RAW</span></span>
+<span class="video-divider" aria-hidden="true"><span class="video-handle">‹ ›</span></span>
+<input id="videoReveal" class="video-range" type="range" min="0" max="100" value="50" aria-label="Reveal film emulation" aria-valuetext="50% film emulation revealed" aria-describedby="videoCompareHelp">
+</div><figcaption id="videoCompareHelp">From RAW capture to film-inspired color. Drag to compare. Motion plays as you interact and pauses after two seconds of inactivity.</figcaption><button class="video-play" id="videoPlay" type="button">Preview motion</button></figure>
       </div>
     </section>
 
@@ -913,7 +1104,15 @@
               <p class="sr-only"><label>Don’t fill this out if you’re human: <input name="bot-field" /></label></p>
               <input name="name" aria-label="Name" placeholder="Name" required />
               <input name="email" aria-label="Email" placeholder="Email" type="email" required />
+              <input name="phone" aria-label="Phone" placeholder="Phone" type="tel" autocomplete="tel" />
               <input name="date" aria-label="Date" placeholder="Wedding Date" type="text" />
+              <input name="venue" aria-label="Venue or city" placeholder="Venue or City" type="text" />
+              <select name="service" aria-label="Photo, video or both?">
+                <option value="">Photo, video or both?</option>
+                <option value="Photo">Photo</option>
+                <option value="Video">Video</option>
+                <option value="Both photo and video">Both</option>
+              </select>
               <textarea name="message" aria-label="Message" placeholder="Tell us about your day, priorities, and any questions" rows="5"></textarea>
 
               <!-- Builder-hidden fields (auto filled) -->
@@ -957,11 +1156,89 @@
     <div class="wrap"><a href="/san-clemente-wedding-photographer-videographer/">San Clemente Wedding Photography &amp; Videography</a></div>
     <div class="wrap">
       <p class="sub">© <span id="year"></span> Dulce Día Cine • Southern California</p>
+      <p style="margin:10px 0 0;font-size:13px;color:var(--muted)">We use cookies and the Meta Pixel to measure and personalize ads. <a href="/privacy/" style="text-decoration:underline;text-underline-offset:3px">Privacy &amp; ad choices</a></p>
     </div>
   </footer>
 
   <script>
     document.body.classList.remove('no-js');
+// One decoder keeps RAW and graded frames perfectly aligned without seeking.
+(function(){
+ const box=document.getElementById('videoCompare'), video=document.getElementById('videoComparisonSource'), canvas=document.getElementById('videoComparisonCanvas'), slider=document.getElementById('videoReveal'), button=document.getElementById('videoPlay');
+ const ctx=canvas.getContext('2d',{alpha:false});
+ if(!ctx){button.hidden=true;return;}
+ let active=false, stopTimer, frameId=null, loading=false, playPending=false;
+ video.muted=true;
+ function draw(){
+  if(video.readyState<2)return;
+  const half=video.videoWidth/2, height=video.videoHeight;
+  ctx.drawImage(video,0,0,half,height,0,0,960,540);
+  ctx.save();ctx.beginPath();ctx.rect(0,0,960*Number(slider.value)/100,540);ctx.clip();
+  ctx.drawImage(video,half,0,half,height,0,0,960,540);ctx.restore();canvas.style.visibility='visible';
+ }
+ const nativeFrames=typeof video.requestVideoFrameCallback==='function';
+ function cancelFrame(){if(frameId!==null){if(nativeFrames)video.cancelVideoFrameCallback(frameId);else cancelAnimationFrame(frameId);frameId=null;}}
+ function frame(){frameId=null;draw();if(!video.paused&&!video.ended)scheduleFrame();}
+ function scheduleFrame(){if(frameId===null)frameId=nativeFrames?video.requestVideoFrameCallback(frame):requestAnimationFrame(frame);}
+ function stop(){active=false;clearTimeout(stopTimer);video.pause();cancelFrame();button.textContent='Preview motion';draw();}
+ function load(){if(!loading){loading=true;video.preload='auto';video.load();}}
+ async function play(){
+  if(!active||document.hidden||playPending||!video.paused)return;
+  load();playPending=true;
+  try{await video.play();if(!active||document.hidden){video.pause();return;}button.textContent='Playing preview';scheduleFrame();}
+  catch(error){button.textContent='Tap to preview motion';}
+  finally{playPending=false;}
+ }
+ function interact(){active=true;clearTimeout(stopTimer);stopTimer=setTimeout(stop,2000);play();}
+ slider.addEventListener('input',()=>{box.style.setProperty('--reveal',slider.value+'%');slider.setAttribute('aria-valuetext',slider.value+'% film emulation revealed');draw();interact();});
+ ['pointerenter','pointerdown','pointermove','pointerup'].forEach(event=>box.addEventListener(event,interact));
+ slider.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(event.key))interact();});
+ button.addEventListener('click',interact);
+ video.addEventListener('loadeddata',draw);
+ video.addEventListener('playing',()=>{if(active)scheduleFrame();else stop();});
+ video.addEventListener('ended',()=>{if(active){video.currentTime=0;play();}});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
+ if('IntersectionObserver' in window){
+  const preloadObserver=new IntersectionObserver(entries=>{if(entries[0].isIntersecting){load();preloadObserver.disconnect();}},{rootMargin:'600px'});preloadObserver.observe(box);
+  new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)stop();},{threshold:0}).observe(box);
+ }else load();
+})();
+
+
+    // Native range supports touch, mouse, and keyboard comparison.
+    (function initEditComparison(){
+      const compare = document.getElementById('editCompare');
+      const range = document.getElementById('editRange');
+      const before = document.getElementById('editBefore');
+      const after = document.getElementById('editAfter');
+      const choices = Array.from(document.querySelectorAll('.edit-choice'));
+      // Shuffle whole pairs so before and after always stay matched.
+      for(let i=choices.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [choices[i],choices[j]]=[choices[j],choices[i]];
+      }
+      const choiceList=document.querySelector('.edit-choices');
+      choices.forEach(button=>choiceList.appendChild(button));
+      function reveal(){
+        compare.style.setProperty('--reveal', range.value + '%');
+        range.setAttribute('aria-valuetext', range.value + '% after revealed');
+      }
+      range.addEventListener('input', reveal);
+      function selectPair(button){
+        const pair = button.dataset.pair;
+        before.src = '/assets/BNA/web/' + pair + '_B.jpg';
+        after.src = '/assets/BNA/web/' + pair + '_A.jpg';
+        before.alt = 'Photo ' + pair + ' before the Lightroom edit';
+        after.alt = 'Photo ' + pair + ' after the Lightroom edit';
+        compare.style.aspectRatio = Number(pair) >= 5 ? '3 / 4' : pair === '4' ? '2609 / 3479' : '2832 / 4240';
+        choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+        range.value = 50;
+        reveal();
+      }
+      choices.forEach(button=>button.addEventListener('click',()=>selectPair(button)));
+      selectPair(choices[0]);
+    })();
+
 
     // Year
     (function(){ var y = document.getElementById('year'); if(y) y.textContent = new Date().getFullYear(); })();
@@ -1114,23 +1391,47 @@
       const next = document.getElementById('folioNext');
       if(!vp || !track) return;
 
-      let isDown = false, startX = 0, startScroll = 0;
-      vp.addEventListener('pointerdown', (e)=>{ isDown = true; vp.setPointerCapture(e.pointerId); startX = e.clientX; startScroll = vp.scrollLeft; });
-      vp.addEventListener('pointermove', (e)=>{ if(!isDown) return; const dx = e.clientX - startX; vp.scrollLeft = startScroll - dx; });
-      ['pointerup','pointercancel','pointerleave'].forEach(ev=>vp.addEventListener(ev, ()=>{ isDown=false; }));
-
-      function step(dir){
-        const slide = track.querySelector('.slide');
-        const slideW = slide ? slide.getBoundingClientRect().width : 300;
-        vp.scrollBy({ left: dir * (slideW + 16), behavior:'smooth' });
+      let pendingIndex = null, settleTimer;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      function positions(){
+        const max = Math.max(0, vp.scrollWidth - vp.clientWidth);
+        return [...new Set(Array.from(track.children, slide =>
+          Math.max(0, Math.min(max, slide.offsetLeft + slide.offsetWidth/2 - vp.clientWidth/2))
+        ))];
       }
-      if(prev) prev.addEventListener('click', ()=>step(-1));
-      if(next) next.addEventListener('click', ()=>step(1));
-
-      vp.addEventListener('keydown', (e)=>{
-        if(e.key === 'ArrowRight'){ e.preventDefault(); step(1); }
-        if(e.key === 'ArrowLeft'){ e.preventDefault(); step(-1); }
+      function nearest(points){
+        return points.reduce((best, value, index) => Math.abs(value-vp.scrollLeft)<Math.abs(points[best]-vp.scrollLeft) ? index : best, 0);
+      }
+      function updateButtons(){
+        const points=positions(), index=pendingIndex ?? nearest(points);
+        if(prev)prev.disabled=index===0;
+        if(next)next.disabled=index===points.length-1;
+      }
+      function step(dir){
+        const points=positions();
+        pendingIndex=Math.max(0,Math.min(points.length-1,(pendingIndex ?? nearest(points))+dir));
+        vp.scrollTo({left:points[pendingIndex],behavior:reducedMotion?'instant':'smooth'});
+        updateButtons();
+      }
+      if(prev)prev.addEventListener('click',()=>step(-1));
+      if(next)next.addEventListener('click',()=>step(1));
+      vp.addEventListener('keydown',e=>{
+        if(e.key==='ArrowRight'){e.preventDefault();step(1);}
+        if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}
       });
+      // Native touch scrolling; direct mouse dragging without smooth-scroll interference.
+      let isDown=false, startX=0, startScroll=0;
+      vp.addEventListener('pointerdown',e=>{
+        pendingIndex=null;
+        if(e.pointerType!=='mouse'||e.button!==0)return;
+        e.preventDefault();isDown=true;startX=e.clientX;startScroll=vp.scrollLeft;
+        vp.classList.add('is-dragging');vp.setPointerCapture(e.pointerId);
+      });
+      vp.addEventListener('pointermove',e=>{if(isDown)vp.scrollLeft=startScroll-(e.clientX-startX);});
+      function endDrag(){isDown=false;vp.classList.remove('is-dragging');updateButtons();}
+      ['pointerup','pointercancel','lostpointercapture'].forEach(event=>vp.addEventListener(event,endDrag));
+      vp.addEventListener('wheel',()=>{pendingIndex=null;},{passive:true});
+      vp.addEventListener('dragstart',e=>e.preventDefault());
 
       const slides = () => Array.from(track.children);
 
@@ -1149,37 +1450,19 @@
 
       let rafId = null;
       function onScroll(){
-        updateActive();
-        if(rafId) cancelAnimationFrame(rafId);
-        rafId = requestAnimationFrame(()=>{
-          clearTimeout(onScroll._t);
-          onScroll._t = setTimeout(()=>{
-            const vpRect = vp.getBoundingClientRect();
-            const center = vpRect.left + vpRect.width/2;
-            let target = null, bestDist = Infinity;
-            slides().forEach(sl=>{
-              const r = sl.getBoundingClientRect();
-              const c = r.left + r.width/2;
-              const d = Math.abs(c - center);
-              if(d < bestDist){ bestDist = d; target = sl; }
-            });
-            if(target){
-              const r = target.getBoundingClientRect();
-              const delta = (r.left + r.width/2) - center;
-              vp.scrollBy({ left: delta, behavior:'smooth' });
-            }
-          }, 80);
-        });
+        if(rafId===null)rafId=requestAnimationFrame(()=>{rafId=null;updateActive();updateButtons();});
+        clearTimeout(settleTimer);
+        settleTimer=setTimeout(()=>{pendingIndex=null;updateButtons();},180);
       }
-      updateActive();
-      vp.addEventListener('scroll', onScroll, { passive:true });
-      window.addEventListener('resize', updateActive);
+      updateActive();updateButtons();
+      vp.addEventListener('scroll',onScroll,{passive:true});
+      window.addEventListener('resize',()=>{pendingIndex=null;updateActive();updateButtons();});
       if(document.fonts && document.fonts.ready){ document.fonts.ready.then(updateActive); }
     }
 
     // Kick off gallery, then init scroller when ready
     buildRandomGallery();
-    document.addEventListener('gallery:ready', initPortfolioScroller, { once:true });
+    initPortfolioScroller();
 
     // ABOUT video: fade-in when ready + pause on hover
     (function(){
@@ -1381,33 +1664,33 @@
       const PRICES = {
         base: [
           { id:'b0', label:'Video — Not needed', price:0 },
-          { id:'b1', label:'Video — 6 hrs, 1 videographer', price:1250 },
-          { id:'b2', label:'Video — 8 hrs, 1 videographer', price:1450 },
-          { id:'b3', label:'Video — All‑day, 1 videographer', price:1900 },
-          { id:'b4', label:'Video — 6 hrs, 2 videographers', price:1900 },
-          { id:'b5', label:'Video — 8 hrs, 2 videographers', price:2100 },
-          { id:'b6', label:'Video — All‑day, 2 videographers', price:2600 }
+          { id:'b1', label:'Video — 6 hrs, 1 videographer', price:1500 },
+          { id:'b2', label:'Video — 8 hrs, 1 videographer', price:1800 },
+          { id:'b3', label:'Video — All‑day, 1 videographer', price:2300 },
+          { id:'b4', label:'Video — 6 hrs, 2 videographers', price:2300 },
+          { id:'b5', label:'Video — 8 hrs, 2 videographers', price:2600 },
+          { id:'b6', label:'Video — All‑day, 2 videographers', price:3200 }
           ,{ id:'p0', label:'Photo — Not needed', price:0 }
-          ,{ id:'p1', label:'Photo — 6 hrs, 1 photographer', price:1000 }
-          ,{ id:'p2', label:'Photo — 8 hrs, 1 photographer', price:1200 }
-          ,{ id:'p3', label:'Photo — All‑day, 1 photographer', price:1500 }
-          ,{ id:'p4', label:'Photo — 6 hrs, 2 photographers', price:1500 }
-          ,{ id:'p5', label:'Photo — 8 hrs, 2 photographers', price:1700 }
-          ,{ id:'p6', label:'Photo — All‑day, 2 photographers', price:2100 }
+          ,{ id:'p1', label:'Photo — 6 hrs, 1 photographer', price:1200 }
+          ,{ id:'p2', label:'Photo — 8 hrs, 1 photographer', price:1500 }
+          ,{ id:'p3', label:'Photo — All‑day, 1 photographer', price:1900 }
+          ,{ id:'p4', label:'Photo — 6 hrs, 2 photographers', price:1800 }
+          ,{ id:'p5', label:'Photo — 8 hrs, 2 photographers', price:2100 }
+          ,{ id:'p6', label:'Photo — All‑day, 2 photographers', price:2600 }
         ],
         addons: [
-          { id:'a1', label:'Highlight Reel', price:450 },
-          { id:'a2', label:'2 Highlight Reels', price:675 },
-          { id:'a3', label:'Vertical Conversion', price:175 },
-          { id:'a4', label:'Documentary Edit', price:650 },
-          { id:'a5', label:'Drone Coverage', price:275 },
-          { id:'a6', label:'1 hr extra coverage (1 videographer)', price:150, qty: true },
-          { id:'a7', label:'1 hr extra coverage (2 videographers)', price:200, qty: true },
-          { id:'a11', label:'1 hr extra coverage (1 photographer)', price:100, qty: true },
-          { id:'a14', label:'1 hr extra coverage (2 photographers)', price:200, qty: true }
-          ,{ id:'a12', label:'Highlight Film (3–4 mins)', price:550 }
-          ,{ id:'a13', label:'Film package (~$300) — 3 rolls of film', price:300 }
-          ,{ id:'a15', label:'Additional film rolls ($50 each)', price:50, qty: true, maxQty: 5 }
+          { id:'a1', label:'Vertical Highlight Reel', price:550 },
+          { id:'a2', label:'2 Vertical Highlight Reels', price:850 },
+          { id:'a3', label:'Vertical Conversion', price:200 },
+          { id:'a4', label:'Documentary Edit', price:850 },
+          { id:'a5', label:'Drone Coverage', price:350 },
+          { id:'a6', label:'Additional Hour / 1 Videographer', price:200, qty: true },
+          { id:'a7', label:'Additional Hour / 2 Videographers', price:300, qty: true },
+          { id:'a11', label:'Additional Hour / 1 Photographer', price:150, qty: true },
+          { id:'a14', label:'Additional Hour / 2 Photographers', price:250, qty: true }
+          ,{ id:'a12', label:'Wedding Highlight Film (3–4 Minutes)', price:750 }
+          ,{ id:'a13', label:'35mm Film Photography Package (3 Rolls)', price:350 }
+          ,{ id:'a15', label:'Additional Film Roll', price:65, qty: true, maxQty: 5 }
         ]
       };
 

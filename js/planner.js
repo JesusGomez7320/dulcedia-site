@@ -11,11 +11,17 @@
 
   /* ---------- saved plan ---------- */
   const KEY = 'dulcedia-plan', fresh = () => ({
-    a: '', b: '', date: '', place: '', people: [], edits: {}, hidden: [], custom: [], helpA: '', helpB: '',
+    a: '', b: '', date: '', place: '', people: [], auto: false, edits: {}, hidden: [], custom: [], order: null, helpA: '', helpB: '',
     t: { start: '16:00', len: 30, set: '', look: 'yes', hours: 8, d1: 0, d2: 0 }, poses: [], board: '', links: [], feel: '', must: '', skip: ''
   });
   let P = fresh();
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) P = { ...fresh(), ...s, t: { ...fresh().t, ...s.t } }; } catch {}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) {
+    P = { ...fresh(), ...s, t: { ...fresh().t, ...s.t } };
+    if (!('auto' in s)) { // plans saved before groups could be built by hand
+      P.auto = P.people.length > 0;
+      P.custom.forEach(c => { const e = P.edits[c.id]; if (e) { c.ids = [...new Set([...c.ids.filter(i => !e.rm.includes(i)), ...e.add])]; delete P.edits[c.id]; } });
+    }
+  } } catch {}
   // The inquiry form reads only this short list: the shots they picked and their board. Family names never go with it.
   const share = () => {
     const shots = $$('[data-pose]').filter(b => P.poses.includes(b.dataset.pose)).map(b => ({ t: b.dataset.label, src: b.dataset.src }));
@@ -38,50 +44,92 @@
     aunt: ['Aunt or uncle', 'aunts and uncles', 5], cousin: ['Cousin', 'cousins', 5], chosen: ['Chosen family', 'chosen family', 5]
   };
   const mins = n => n >= 15 ? 5 : n >= 7 ? 4 : n >= 3 ? 3 : 2;
-  function groups() {
-    const on = s => P.people.filter(p => p.s === s || p.s === 'both'), a = on('a'), b = on('b'), out = [];
-    const add = (key, title, ids, block) => {
-      const e = P.edits[key] || {}, all = new Set(P.people.map(p => p.id));
-      const set = [...new Set([...ids.filter(i => !(e.rm || []).includes(i)), ...(e.add || [])])].filter(i => all.has(i));
-      if (set.length && !P.hidden.includes(key)) out.push({ key, title, ids: set, block });
+  // Suggested groups, from how everyone is related: each family, then the same family with people taken away.
+  function suggested() {
+    const on = s => P.people.filter(p => p.s === s || p.s === 'both'), only = s => P.people.some(p => p.s === s), out = [];
+    if (!P.auto) return out;
+    const add = (key, title, ids) => {
+      const e = P.edits[key] || { add: [], rm: [] };
+      ids = P.people.map(p => p.id).filter(i => (ids.includes(i) && !e.rm.includes(i)) || e.add.includes(i));
+      if (ids.length && !P.hidden.includes(key)) out.push({ key, title, ids });
     };
-    const only = s => P.people.some(p => p.s === s);
-    if (only('a') && only('b')) add('all', 'Both families together', P.people.map(p => p.id), 0);
-    const chain = (s, ppl, name, block) => {
+    if (only('a') && only('b')) add('all', 'Both families together', P.people.map(p => p.id));
+    const chain = (s, ppl, name) => {
       let prev = -1;
       for (const top of [5, 4, 3, 2, 1, 0]) {
         const set = ppl.filter(p => ROLE[p.r][2] <= top);
         if (!set.length || set.length === prev) continue;
         prev = set.length;
         const roles = Object.keys(ROLE).filter(r => set.some(p => p.r === r)).map(r => set.filter(p => p.r === r).length === 1 ? ROLE[r][0].toLowerCase().replace('your child', 'child') : ROLE[r][1]);
-        const whole = set.length === ppl.length && roles.length > 2;
         const long = roles.length > 3 ? (set.some(p => p.r === 'grand') ? 'close family and grandparents' : 'parents, siblings and their families') : list(roles);
-        add(s + top, whole ? `${own(name)} whole family` : `${own(name)} ${long}`, set.map(p => p.id), block);
+        add(s + top, set.length === ppl.length && roles.length > 2 ? `${own(name)} whole family` : `${own(name)} ${long}`, set.map(p => p.id));
       }
     };
-    const aFirst = a.length >= b.length;
-    if (only('a')) chain('a', a, A(), aFirst ? 1 : 2);
-    if (only('b')) chain('b', b, B(), aFirst ? 2 : 1);
-    if (!only('a') && !only('b') && P.people.length) chain('c', P.people, `${A()} and ${B()}`, 1);
-    P.custom.forEach(c => {
-      // One family's photo sits with that family. A mixed one goes right after the big group.
-      const e = P.edits[c.id] || {}, who = P.people.filter(p => (c.ids.includes(p.id) && !(e.rm || []).includes(p.id)) || (e.add || []).includes(p.id)), sides = new Set(who.map(p => p.s));
-      add(c.id, c.t, c.ids, sides.size === 1 && sides.has('a') ? (aFirst ? 1 : 2) : sides.size === 1 && sides.has('b') ? (aFirst ? 2 : 1) : 0);
-    });
-    out.sort((x, y) => x.block - y.block || y.ids.length - x.ids.length);
-    const byId = Object.fromEntries(P.people.map(p => [p.id, p.n]));
-    out.forEach((g, i) => {
-      const later = id => out.findIndex((h, j) => j > i && h.ids.includes(id));
-      g.names = g.ids.map(id => byId[id]); g.min = mins(g.ids.length);
-      g.free = g.ids.filter(id => later(id) < 0).map(id => byId[id]);
-      const back = {};
-      g.ids.forEach(id => { const j = later(id); if (j > i + 1) (back[j + 1] ||= []).push(byId[id]); });
-      g.back = Object.entries(back);
-    });
+    if (only('a')) chain('a', on('a'), A());
+    if (only('b')) chain('b', on('b'), B());
+    if (!only('a') && !only('b') && P.people.length) chain('c', P.people, `${A()} and ${B()}`);
     return out;
   }
+
+  /* The order. The biggest photo always goes first. After that, every photo's people are compared with every other's,
+     looking for the order where the fewest people have to come back, sizes keep shrinking, and nobody waits around for long. */
+  const COST = { back: 10, rise: 24, grow: 1, wait: .5 }; // rise: a photo bigger than the one before it
+  function price(sets, ord, m) {
+    const last = new Int16Array(m).fill(-1), first = new Int16Array(m).fill(-1); let back = 0, rise = 0, grow = 0, wait = 0;
+    ord.forEach((g, i) => { for (const p of sets[g]) { if (first[p] < 0) first[p] = i; else if (last[p] < i - 1) { back++; wait += i - 1 - last[p]; } last[p] = i; } const up = i ? sets[g].length - sets[ord[i - 1]].length : 0; if (up > 0) { rise++; grow += up; } });
+    return { cost: back * COST.back + rise * COST.rise + grow * COST.grow + wait * COST.wait, back };
+  }
+  function bestOrder(sets, m) {
+    const n = sets.length, size = i => sets[i].length, all = [...Array(n).keys()].sort((a, b) => size(b) - size(a) || a - b);
+    if (n < 3) return all;
+    const has = sets.map(s => new Set(s)), over = (a, b) => sets[a].reduce((t, p) => t + has[b].has(p), 0);
+    let win = null, low = Infinity;
+    for (const head of all.filter(i => size(i) === size(all[0])).slice(0, 3)) {
+      const rest = all.filter(i => i !== head), near = [head], left = new Set(rest);
+      while (left.size) { const at = near.at(-1), next = [...left].sort((a, b) => over(b, at) - over(a, at) || size(b) - size(a))[0]; near.push(next); left.delete(next); }
+      const starts = [[head, ...rest], near, [head, ...near.slice(1).reverse()], ...rest.slice(0, 6).map(k => [head, k, ...near.slice(1).filter(i => i !== k)])];
+      for (let ord of starts) {
+        let c = price(sets, ord, m).cost, better = true;
+        while (better) { // move any run of one to four photos anywhere else, and keep whatever helps
+          better = false; let bo = ord, bc = c;
+          for (let len = 1; len <= Math.min(4, n - 2); len++) for (let i = 1; i + len <= n; i++) {
+            const run = ord.slice(i, i + len), rem = [...ord.slice(0, i), ...ord.slice(i + len)];
+            for (let k = 1; k <= rem.length; k++) { if (k === i) continue; const t = [...rem.slice(0, k), ...run, ...rem.slice(k)], v = price(sets, t, m).cost; if (v < bc - 1e-9) { bc = v; bo = t; } }
+          }
+          if (bo !== ord) { ord = bo; c = bc; better = true; }
+        }
+        if (c < low - 1e-9) { low = c; win = ord; }
+      }
+    }
+    return win;
+  }
+  let memo = { k: '' };
+  function groups() {
+    const k = JSON.stringify([P.a, P.b, P.people, P.auto, P.edits, P.hidden, P.custom, P.order]); if (memo.k === k) return memo.out;
+    const pos = Object.fromEntries(P.people.map((p, i) => [p.id, i])), sig = ids => [...ids].sort().join();
+    const mine = P.custom.map(c => ({ key: c.id, title: c.t, ids: c.ids.filter(i => i in pos) })).filter(g => g.ids.length), taken = new Set(mine.map(g => sig(g.ids)));
+    const gs = [...mine, ...suggested().filter(g => !taken.has(sig(g.ids)))], sets = gs.map(g => g.ids.map(i => pos[i]));
+    const at = g => { const i = P.order.indexOf(g.key); return i < 0 ? 1e6 - g.ids.length : i; };
+    const out = P.order ? [...gs].sort((a, b) => at(a) - at(b)) : bestOrder(sets, P.people.length).map(i => gs[i]), nm = id => P.people[pos[id]].n;
+    out.forEach((g, i) => {
+      const next = out[i + 1], later = id => out.findIndex((h, q) => q > i && h.ids.includes(id)), seen = id => out.findIndex(h => h.ids.includes(id)) <= i, aside = {};
+      g.names = g.ids.map(nm); g.min = mins(g.ids.length);
+      g.done = g.ids.filter(id => later(id) < 0).map(nm);
+      g.ids.forEach(id => { const q = later(id); if (q > i + 1) (aside[q + 1] ||= []).push(nm(id)); });
+      g.aside = Object.entries(aside);
+      g.stay = next ? g.ids.filter(id => next.ids.includes(id)).map(nm) : [];
+      g.call = next ? next.ids.filter(id => !g.ids.includes(id)).map(id => [nm(id), seen(id)]) : [];
+    });
+    out.back = price(out.map(g => g.ids.map(i => pos[i])), out.map((_, i) => i), P.people.length).back;
+    memo = { k, out }; return out;
+  }
+  // What the person gathering says once a photo is taken.
+  const after = (g, last) => last ? [['done', 'All done', 'Everyone can go enjoy the party.']] : [
+    g.stay.length && ['stay', 'Stay', g.stay.length === g.ids.length ? 'Everyone' : list(g.stay)],
+    g.done.length && ['done', 'Done, go enjoy', g.done.length === g.ids.length ? 'Everyone in this photo' : list(g.done)],
+    ...g.aside.map(([n, w]) => ['aside', `Step aside until photo ${n}`, list(w)]),
+    g.call.length && ['call', 'Call over', list(g.call.map(c => c[0]))]].filter(Boolean);
   const famMin = g => g.length ? Math.ceil((g.reduce((t, x) => t + x.min, 0) + 5) / 5) * 5 : 20;
-  const crowd = (names, all) => names.length > 6 && names.length < all ? `${names.length} people: ${list(names)}` : list(names);
 
   /* ---------- timeline ---------- */
   const toMin = s => { const [h, m] = (s || '').split(':').map(Number); return h * 60 + m; };
@@ -114,7 +162,7 @@
     put(C, 'Ceremony', count(len, 'minute') + '. Phones away, if you’d like. We’ve got it.', 'big');
     let x = C + len;
     put(x, 'Hugs and a quiet minute', 'Ten minutes for the two of you before anyone asks you for anything.', 'rest'); x += 10;
-    put(x, 'Family photos', `About ${fam} minutes${groups().length ? ` for ${count(groups().length, 'photo')}` : ''}. Biggest group first, then people head to cocktail hour.`, 'big'); x += fam;
+    put(x, 'Family photos', `About ${fam} minutes${groups().length ? ` for ${count(groups().length, 'photo')}` : ''}. Biggest group first, then people leave as they’re done.`, 'big'); x += fam;
     const famEnd = x;
     if (!fl) { put(x, 'Wedding party photos', 'Everyone together, then smaller groups.'); x += 20; }
     put(x, 'Portraits of you two', fl ? 'A short set, since you already have your first look photos.' : 'Your first real time alone as a married couple.'); x += fl ? 15 : 25;
@@ -158,42 +206,47 @@
       const nm = el('input', { value: p.n, ariaLabel: 'Full name' });
       nm.onchange = () => { p.n = nm.value.trim() || p.n; nm.value = p.n; commit(); };
       const x = el('button', { type: 'button', className: 'pl-x', textContent: '×', ariaLabel: `Remove ${p.n}` });
-      x.onclick = () => { P.people = P.people.filter(q => q !== p); commit(); drawPeople(); say(`${p.n} removed`); $('#pl-name').focus({ preventScroll: true }); };
+      x.onclick = () => { P.people = P.people.filter(q => q !== p); P.custom.forEach(c => { c.ids = c.ids.filter(i => i !== p.id); }); P.custom = P.custom.filter(c => c.ids.length); commit(); drawPeople(); say(`${p.n} removed`); $('#pl-name').focus({ preventScroll: true }); };
       box.append(el('li', {}, nm, pick(sideOpts(), p.s, `Whose family is ${p.n}`, v => { p.s = v; commit(); }), pick(Object.entries(ROLE).map(([k, v]) => [k, v[0]]), p.r, `How ${p.n} is related`, v => { p.r = v; commit(); }), x));
     });
     $('#pl-count').textContent = P.people.length ? count(P.people.length, 'person', 'people') + ' on your list' : '';
     $('#pl-empty').hidden = !!P.people.length;
   }
-  let openKey = '';
+  let openKey = '', picked = new Set();
+  const chip = (p, on, fn) => { const b = el('button', { type: 'button', className: 'chip', textContent: p.n, ariaPressed: String(on) }); b.onclick = fn; return b; };
+  function drawMaker() {
+    picked = new Set([...picked].filter(i => P.people.some(p => p.id === i)));
+    $('#pl-maker').hidden = !P.people.length; $('#pl-wait').hidden = !!P.people.length;
+    $('#pl-who').replaceChildren(...P.people.map(p => chip(p, picked.has(p.id), e => { picked.has(p.id) ? picked.delete(p.id) : picked.add(p.id); e.currentTarget.setAttribute('aria-pressed', picked.has(p.id)); tally(); })));
+    $('#pl-suggest').hidden = P.auto && !P.hidden.length; $('#pl-suggest').textContent = P.auto ? 'Bring back the suggested groups you removed' : 'Suggest groups for us';
+    tally();
+  }
+  const tally = () => { $('#pl-tally').textContent = picked.size ? `${count(picked.size, 'person', 'people')} plus you two` : 'Tap everyone who’s in this photo.'; };
   function drawGroups() {
     const g = groups(), box = $('#pl-groups'); box.replaceChildren();
-    $('#pl-none').hidden = !!g.length; $('#pl-custom').hidden = !P.people.length;
-    $('#pl-sum').textContent = g.length ? `${count(g.length, 'photo')}, about ${famMin(g)} minutes` : '';
+    $('#pl-none').hidden = !!g.length; $('#pl-best').hidden = !P.order;
+    $('#pl-sum').textContent = g.length ? `${count(g.length, 'photo')}, about ${famMin(g)} minutes. ${g.back ? `${count(g.back, 'time')} someone steps back in.` : 'Nobody has to come back.'}` : '';
+    const used = new Set(g.flatMap(x => x.ids)), lost = P.people.filter(p => !used.has(p.id)), lb = $('#pl-lost');
+    lb.hidden = !g.length || !lost.length; lb.textContent = lost.length ? `Not in a photo yet: ${list(lost.map(p => p.n))}` : '';
     g.forEach((x, i) => {
-      const d = el('details', { open: x.key === openKey }, el('summary', { textContent: 'Change who’s in this one' }));
+      const mine = P.custom.find(c => c.id === x.key), act = (t, fn, cls = 'link', props = {}) => { const b = el('button', { type: 'button', className: cls, textContent: t, ...props }); b.onclick = fn; return b; };
+      const d = el('details', { open: x.key === openKey }, el('summary', { textContent: 'Change this group' }));
       d.ontoggle = () => { if (d.open) openKey = x.key; else if (openKey === x.key) openKey = ''; };
-      const chips = el('div', { className: 'pl-chips' });
-      P.people.forEach(p => {
-        const on = x.ids.includes(p.id), b = el('button', { type: 'button', className: 'chip', textContent: p.n, ariaPressed: String(on) });
-        b.onclick = () => {
-          if (on && x.ids.length === 1) return say('A photo needs at least one person. Remove the photo instead.');
-          const e = P.edits[x.key] ||= { add: [], rm: [] };
-          e.add = e.add.filter(q => q !== p.id); e.rm = e.rm.filter(q => q !== p.id); e[on ? 'rm' : 'add'].push(p.id);
-          commit(); const again = $$('#pl-groups .pl-chips')[groups().findIndex(h => h.key === x.key)]; again && [...again.children].find(c => c.textContent === p.n)?.focus({ preventScroll: true });
-        };
-        chips.append(b);
-      });
-      d.append(chips);
-      const rm = el('button', { type: 'button', className: 'link', textContent: 'Remove this photo' });
-      rm.onclick = () => { const c = P.custom.findIndex(c => c.id === x.key); c < 0 ? P.hidden.push(x.key) : P.custom.splice(c, 1); commit(); say('Photo removed'); };
-      d.append(rm);
-      box.append(el('li', {}, el('b', { className: 'pl-n', textContent: i + 1 }), el('div', {},
-        el('h4', { textContent: x.title }), el('p', { className: 'pl-meta', textContent: `${count(x.ids.length, 'person', 'people')} plus you two, about ${x.min} min` }),
-        el('p', { className: 'pl-who', textContent: list(x.names) }),
-        x.free.length ? el('p', { className: 'pl-free' }, el('strong', { textContent: 'Free to go: ' }), crowd(x.free, x.ids.length) === list(x.names) ? 'everyone here' : crowd(x.free, x.ids.length)) : null,
-        ...x.back.map(([n, w]) => el('p', { className: 'pl-back' }, el('strong', { textContent: `Take a break until photo ${n}: ` }), crowd(w, x.ids.length))), d)));
+      if (mine) { const t = el('input', { value: mine.t, ariaLabel: 'Group name' }); t.onchange = () => { mine.t = t.value.trim() || mine.t; commit(); }; d.append(t); }
+      d.append(el('div', { className: 'pl-chips' }, ...P.people.map(p => { const on = x.ids.includes(p.id); return chip(p, on, () => {
+        if (on && x.ids.length === 1) return say('A photo needs at least one person. Remove the photo instead.');
+        if (mine) mine.ids = on ? mine.ids.filter(q => q !== p.id) : [...mine.ids, p.id];
+        else { const e = P.edits[x.key] ||= { add: [], rm: [] }; e.add = e.add.filter(q => q !== p.id); e.rm = e.rm.filter(q => q !== p.id); e[on ? 'rm' : 'add'].push(p.id); }
+        openKey = x.key; commit(); const li = $(`[data-g="${x.key}"]`); li && $$('.chip', li).find(c => c.textContent === p.n)?.focus({ preventScroll: true });
+      }); })), el('div', { className: 'pl-acts' },
+        act('Make a smaller group from this one', () => { picked = new Set(x.ids); drawMaker(); const f = $('#pl-gname'); f.value = ''; $('#pl-maker').scrollIntoView({ block: 'center' }); f.focus({ preventScroll: true }); say('Name the new group, then tap the people who leave.'); }),
+        act('Remove this photo', () => { mine ? P.custom.splice(P.custom.indexOf(mine), 1) : P.hidden.push(x.key); commit(); say('Photo removed'); })));
+      const move = by => { const k = g.map(h => h.key); [k[i], k[i + by]] = [k[i + by], k[i]]; P.order = k; commit(); const b = $(`[data-g="${x.key}"] .pl-mv button:${by < 0 ? 'first' : 'last'}-child`); b && b.focus({ preventScroll: true }); say(`${x.title} is now photo ${i + by + 1}`); };
+      box.append(el('li', { 'data-g': x.key }, el('div', { className: 'pl-side' }, el('b', { className: 'pl-n', textContent: i + 1 }),
+        el('div', { className: 'pl-mv' }, act('↑', () => move(-1), '', { ariaLabel: `Move ${x.title} earlier`, disabled: !i }), act('↓', () => move(1), '', { ariaLabel: `Move ${x.title} later`, disabled: i === g.length - 1 }))),
+        el('div', {}, el('h4', { textContent: x.title }), el('p', { className: 'pl-meta', textContent: `${count(x.ids.length, 'person', 'people')} plus you two, about ${x.min} min` }), el('p', { textContent: list(x.names) }), d),
+        el('dl', { className: 'pl-next' }, ...after(x, i === g.length - 1).flatMap(([k, t, w]) => [el('dt', { className: k, textContent: t }), el('dd', { textContent: w })]))));
     });
-    $('#pl-restore').hidden = !P.hidden.length;
   }
   function drawTime() {
     const { ev, tips } = timeline(), ol = $('#pl-times'); ol.replaceChildren();
@@ -212,7 +265,7 @@
     $$('[data-pose]').forEach(b => b.setAttribute('aria-pressed', P.poses.includes(b.dataset.pose)));
     $('#pl-poses').textContent = P.poses.length ? count(P.poses.length, 'pose') + ' picked' : 'Tap the ones that feel like you.';
   }
-  const commit = () => { save(); drawGroups(); drawTime(); $('#pl-count').textContent = P.people.length ? count(P.people.length, 'person', 'people') + ' on your list' : ''; $('#pl-empty').hidden = !!P.people.length; };
+  const commit = () => { save(); drawMaker(); drawGroups(); drawTime(); $('#pl-count').textContent = P.people.length ? count(P.people.length, 'person', 'people') + ' on your list' : ''; $('#pl-empty').hidden = !!P.people.length; };
 
   /* ---------- fields ---------- */
   function fill() {
@@ -237,13 +290,17 @@
     if (!P.a && !P.b) { P.a = 'Ana'; P.b = 'Ben'; }
     P.people = [['Rosa Morales', 'a', 'parent'], ['Luis Morales', 'a', 'parent'], ['Elena Morales', 'a', 'sibling'], ['Marco Diaz', 'a', 'inlaw'], ['Lucia Diaz', 'a', 'niece'], ['Carmen Morales', 'a', 'grand'], ['Teresa Vega', 'a', 'aunt'], ['Hugo Vega', 'a', 'aunt'], ['Diego Vega', 'a', 'cousin'],
       ['Linda Clark', 'b', 'parent'], ['Tom Clark', 'b', 'parent'], ['Will Clark', 'b', 'sibling'], ['June Clark', 'b', 'grand'], ['Pete Clark', 'b', 'aunt']].map(([n, s, r]) => ({ id: uid(), n, s, r }));
-    P.edits = {}; P.hidden = []; fill(); names(); drawPeople(); commit(); say('Example family added');
+    P.auto = true; P.edits = {}; P.hidden = []; P.custom = []; P.order = null; fill(); names(); drawPeople(); commit(); say('Example family added');
   });
-  $('#pl-restore').addEventListener('click', () => { P.hidden = []; commit(); });
-  $('#pl-custom').addEventListener('submit', e => {
-    e.preventDefault(); const f = $('#pl-ctitle'), t = f.value.trim(); if (!t) return f.focus();
-    const c = { id: 'x' + uid(), t, ids: [P.people[0].id] }; P.custom.push(c); f.value = ''; openKey = c.id; commit();
-    const i = groups().findIndex(g => g.key === c.id), li = $('#pl-groups').children[i]; li.scrollIntoView({ block: 'center' }); $('.chip', li).focus({ preventScroll: true }); say('Photo added. Choose who’s in it.');
+  $('#pl-suggest').addEventListener('click', () => { P.auto = true; P.hidden = []; commit(); say(`${count(groups().length, 'photo')} on your list`); });
+  $('#pl-best').addEventListener('click', () => { P.order = null; commit(); say('Back in the smoothest order'); });
+  $$('[data-pickset]').forEach(b => b.addEventListener('click', () => { const s = b.dataset.pickset; picked = new Set(s === 'none' ? [] : P.people.filter(p => s === 'all' || p.s === s || p.s === 'both').map(p => p.id)); drawMaker(); }));
+  $('#pl-maker').addEventListener('submit', e => {
+    e.preventDefault(); const f = $('#pl-gname'), t = f.value.trim();
+    if (!picked.size) { say('Tap at least one person first'); $('#pl-tally').textContent = 'Tap at least one person first.'; return; }
+    const ids = P.people.map(p => p.id).filter(i => picked.has(i)), nm = P.people.filter(p => picked.has(p.id)).map(p => first(p.n));
+    const c = { id: 'x' + uid(), t: t || (nm.length > 3 ? `Group of ${nm.length}` : list(nm)), ids }; P.custom.push(c); picked = new Set(); f.value = ''; commit();
+    say(`${c.t} added as photo ${groups().findIndex(g => g.key === c.id) + 1}`); f.focus({ preventScroll: true });
   });
   $('#pl-link').addEventListener('submit', e => {
     e.preventDefault(); const f = $('#pl-url'), n = $('#pl-why'); let u = f.value.trim(); if (!u) return f.focus();
@@ -265,7 +322,7 @@
   reset.addEventListener('click', () => {
     if (!sure) { reset.textContent = 'Tap again to erase everything'; sure = setTimeout(() => { sure = 0; reset.textContent = 'Start over'; }, 4000); return; }
     clearTimeout(sure); sure = 0; reset.textContent = 'Start over'; P = fresh(); try { localStorage.removeItem(KEY); } catch {}
-    fill(); bf.value = ''; be.hidden = true; share(); names(); drawPeople(); drawLinks(); drawPoses(); drawGroups(); drawTime(); say('Your plan was cleared');
+    picked = new Set(); fill(); bf.value = ''; be.hidden = true; share(); names(); drawPeople(); drawLinks(); drawPoses(); drawMaker(); drawGroups(); drawTime(); say('Your plan was cleared');
   });
 
   /* ---------- PDF: each page is drawn, so any name in any alphabet prints correctly ---------- */
@@ -313,12 +370,26 @@
       await title(g.length ? `Family photos: ${count(g.length, 'photo')}, about ${famMin(g)} minutes` : 'Family photos');
       const info = [P.place && `Where: ${P.place}`, P.helpA && `${own(A())} side helper: ${P.helpA}`, P.helpB && `${own(B())} side helper: ${P.helpB}`].filter(Boolean);
       if (info.length) await block(info.map(s => [s, 'p']), M, W - 2 * M, 12);
-      if (!g.length) await block([['Add your family on the planner and your photo list will show up here.', 's']], M, W - 2 * M);
-      let i = 0; for (const x of g) {
-        i++; const n = i;
-        await block([[`${n}. ${x.title}`, 'b'], [`${count(x.ids.length, 'person', 'people')} plus the couple, about ${x.min} min`, 's'], [list(x.names), 'p'],
-          x.free.length && [`Free to go: ${x.free.length === x.ids.length ? 'everyone here' : list(x.free)}`, 'r'], ...x.back.map(([k, w]) => [`Take a break until photo ${k}: ${list(w)}`, 's'])], M + 24, W - 2 * M - 24, 13,
-        y0 => { c.strokeStyle = '#1B1411'; c.lineWidth = 1; c.strokeRect(M, y0 + 5, 12, 12); });
+      if (!g.length) await block([['Build your groups on the planner and your photo list will show up here.', 's']], M, W - 2 * M);
+      const bw = W - 2 * M - 26;
+      for (const [i, x] of g.entries()) {
+        const f = F.p; c.font = f[0]; const wide = Math.max(...x.names.map(s => c.measureText(s).width)) + 24, cols = Math.max(1, Math.min(3, Math.floor(bw / wide))), cw = bw / cols;
+        const say = after(x, i === g.length - 1).map(([k, t, w]) => [`${t}: ${w}`, k === 'done' ? 'r' : 's']), rows = Math.ceil(x.names.length / cols) * 17;
+        const tall = 46 + rows + say.reduce((t, [s, k]) => t + lines(s, k, bw - 12).length * F[k][1], 0) + 20;
+        await room(Math.min(tall, H - 150)); const y0 = y;
+        c.font = `700 19px ${D}`; c.fillStyle = '#A9323D'; c.fillText(i + 1, M, y + 19);
+        await block([[x.title, 'b'], [`${count(x.ids.length, 'person', 'people')} plus the couple, about ${x.min} min`, 's']], M + 26, bw, 5);
+        for (let a = 0; a < x.names.length; a += cols) {
+          await room(17); c.strokeStyle = '#1B1411'; c.lineWidth = .9;
+          x.names.slice(a, a + cols).forEach((s, k) => { const px = M + 26 + k * cw; c.strokeRect(px, y + 4, 9, 9); c.font = f[0]; let z = 11.5; while (c.measureText(s).width > cw - 16 && z > 6) c.font = f[0].replace('11.5px', `${z -= .5}px`); c.fillStyle = f[2]; c.fillText(s, px + 15, y + 12.5); }); y += 17;
+        }
+        y += 4; const y1 = y; await block(say, M + 38, bw - 12, 16);
+        if (y > y1) { c.strokeStyle = '#DE5D63'; c.lineWidth = 2; c.beginPath(); c.moveTo(M + 29, y1 + 4); c.lineTo(M + 29, y - 14); c.stroke(); }
+      }
+      if (g.length > 1) {
+        await title('Everyone, and their photo numbers'); const half = (W - 2 * M - 24) / 2, ps = P.people.map(p => [p.n, g.flatMap((x, i) => x.ids.includes(p.id) ? [i + 1] : []).join(', ') || 'none yet']);
+        for (let a = 0; a < ps.length; a += 2) { const pair = ps.slice(a, a + 2).map(([s, k]) => lines(`${s}: ${k}`, 'p', half)), h = Math.max(...pair.map(l => l.length)) * F.p[1]; await room(h); const y0 = y; pair.forEach((l, k) => { y = y0; draw(l, 'p', M + k * (half + 24)); }); y = y0 + h; }
+        y += 10;
       }
     }
     if (whole) {
@@ -378,11 +449,12 @@
   }));
   try { if (navigator.canShare && matchMedia('(pointer: coarse)').matches && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })) $('[data-pdf=share]').hidden = false; } catch {}
   $('#pl-copy').addEventListener('click', async e => {
-    const g = groups(), b = e.currentTarget; if (!g.length) return say('Add your family first');
-    const text = [`Family photos${P.place ? `, ${P.place}` : ''}`, ...g.map((x, i) => `${i + 1}. ${x.title}\n${list(x.names)}`)].join('\n\n');
+    const g = groups(), b = e.currentTarget; if (!g.length) { say('Build a group first'); b.textContent = 'Build a group first'; setTimeout(() => { b.textContent = 'Copy the list to text'; }, 2200); return; }
+    const text = [`Family photos${P.place ? `, ${P.place}` : ''}`, ...g.map((x, i) => `${i + 1}. ${x.title}\n${list(x.names)}\n${after(x, i === g.length - 1).map(([, t, w]) => `> ${t}: ${w}`).join('\n')}`)].join('\n\n');
     try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Couldn’t copy'; }
     setTimeout(() => { b.textContent = 'Copy the list to text'; }, 2200);
   });
 
-  fill(); bf.value = P.board; share(); names(); drawPeople(); drawGroups(); drawTime(); drawLinks(); drawPoses();
+  root.plan = { bestOrder, price }; // for testing the order
+  fill(); bf.value = P.board; share(); names(); drawPeople(); drawMaker(); drawGroups(); drawTime(); drawLinks(); drawPoses();
 })();

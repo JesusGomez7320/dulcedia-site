@@ -126,11 +126,10 @@
   }));
 
   /* ---------- portfolio strip + lightbox ---------- */
-  const strip = $('.strip');
+  const strip = $('.strip'), items = $$('.strip button, .shots button'), shown = () => items.filter(b => !b.hidden);
+  let moved = 0;
   if (strip) {
-    const items = $$('button', strip), mark = $('.track i'), box = $('.box'), pic = $('img', box), cap = $('p', box);
-    let at = 0, moved = 0;
-    const shown = () => items.filter(b => !b.hidden);
+    const mark = $('.track i');
     const prog = () => {
       const span = strip.scrollWidth, w = Math.min(100, strip.clientWidth / span * 100);
       mark.style.width = w + '%'; mark.style.left = strip.scrollLeft / span * 100 + '%';
@@ -148,6 +147,9 @@
     addEventListener('pointermove', e => { if (down) { moved = Math.abs(e.clientX - sx); if (moved > 4) { strip.classList.add('drag'); strip.scrollLeft = sl - (e.clientX - sx); } } });
     addEventListener('pointerup', () => { down = false; strip.classList.remove('drag'); });
     strip.addEventListener('dragstart', e => e.preventDefault());
+  }
+  if (items.length) {
+    const box = $('.box'), pic = $('img', box), cap = $('p', box); let at = 0;
     const show = i => { const l = shown(); at = (i + l.length) % l.length; const s = $('img', l[at]); pic.src = l[at].dataset.full; pic.alt = s.alt; cap.textContent = `${s.alt} · ${at + 1} of ${l.length}`; };
     items.forEach(b => b.addEventListener('click', () => { if (moved > 6) return; show(shown().indexOf(b)); box.showModal(); }));
     $('.p', box).onclick = () => show(at - 1); $('.n', box).onclick = () => show(at + 1); $('.x', box).onclick = () => box.close();

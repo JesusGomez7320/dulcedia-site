@@ -80,14 +80,14 @@
   if (fine) {
     const cur = document.createElement('div'), dot = document.createElement('div'), root = document.documentElement;
     cur.className = 'cursor'; dot.className = 'cursor-dot'; cur.ariaHidden = dot.ariaHidden = 'true'; 
-    // An engagement ring in the same ink as the page drawings: the band circles the pointer, the stone sits on top.
+    // Wedding-day objects in the same ink as the page drawings. The dot marks the pointer: the middle of a ring, the olive in a martini.
     cur.innerHTML = '<span></span>';
     const say = cur.lastChild; document.body.append(cur, dot);
-    // A different diamond on every page: picked at random, never the same one twice in a row.
-    let last; try { last = sessionStorage.getItem('ring'); } catch {}
-    const cuts = ['solitaire', 'oval', 'emerald', 'pear', 'round'].filter(c => c !== last), cut = cuts[Math.floor(Math.random() * cuts.length)];
-    try { sessionStorage.setItem('ring', cut); } catch {}
-    fetch(`/assets/web/rings/${cut}.svg`).then(r => r.ok ? r.text() : '').then(s => say.insertAdjacentHTML('beforebegin', s)).catch(() => {});
+    // A different one on every page: picked at random, never the same one twice in a row.
+    let last; try { last = sessionStorage.getItem('cursor'); } catch {}
+    const cuts = ['solitaire', 'oval', 'emerald', 'pear', 'round', 'martini', 'champagne', 'wine', 'beer', 'heel', 'bowtie', 'watch'].filter(c => c !== last), cut = cuts[Math.floor(Math.random() * cuts.length)];
+    try { sessionStorage.setItem('cursor', cut); } catch {}
+    fetch(`/assets/web/cursors/${cut}.svg`).then(r => r.ok ? r.text() : '').then(s => say.insertAdjacentHTML('beforebegin', s)).catch(() => {});
     const off = () => { cur.classList.remove('on'); dot.classList.remove('on'); };
     let x = 0, y = 0, tx = 0, ty = 0, run = false;
     const go = () => {

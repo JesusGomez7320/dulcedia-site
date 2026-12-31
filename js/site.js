@@ -51,30 +51,12 @@
       else v.pause();
     }, { rootMargin: '160px' });
   });
-  // Drifting motes of light over the hero (large screens only).
-  const dust = $('.dust');
-  if (dust && fine && !calm) {
-    const c = dust.getContext('2d'); let w, h, live = false, raf;
-    const m = Array.from({ length: 20 }, () => ({ x: Math.random(), y: Math.random(), r: .7 + Math.random() * 1.9, s: .00012 + Math.random() * .0003, p: Math.random() * 6 }));
-    const size = () => { w = dust.width = dust.clientWidth; h = dust.height = dust.clientHeight; };
-    const draw = t => {
-      c.clearRect(0, 0, w, h);
-      m.forEach(d => {
-        d.y -= d.s; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
-        c.globalAlpha = .12 + .3 * Math.abs(Math.sin(t / 1900 + d.p));
-        c.fillStyle = '#FFE3B5'; c.beginPath(); c.arc((d.x + Math.sin(t / 5200 + d.p) * .012) * w, d.y * h, d.r, 0, 7); c.fill();
-      });
-      if (live) raf = requestAnimationFrame(draw);
-    };
-    size(); addEventListener('resize', size);
-    seen(dust, on => { live = on; cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(draw); });
-  }
 
   /* ---------- reveals, parallax, cursor ---------- */
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
   }), { rootMargin: '0px 0px -8% 0px', threshold: .01 });
-  $$('.rv,.rings').forEach(el => io.observe(el));
+  $$('.rv,svg.pen').forEach(el => io.observe(el));
   // A fully clipped element never intersects, so curtains are watched through their parent.
   $$('.cur').forEach(el => seen(el.parentElement, on => on && el.classList.add('in'), { rootMargin: '0px 0px -12% 0px' }));
 

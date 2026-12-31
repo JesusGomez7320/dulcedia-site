@@ -36,7 +36,12 @@
     h1.replaceChildren(...words.flatMap((w, i) => {
       const o = document.createElement('span'), s = document.createElement('span');
       o.className = 'w'; o.ariaHidden = 'true'; s.textContent = w; s.style.animationDelay = i * 85 + 'ms'; o.append(s);
-      return [o, ' '];
+      if (w !== h1.dataset.u) return [o, ' '];
+      // the underlined word sits in a wrapper, because the word itself is clipped while it rises
+      const u = document.createElement('span'); u.className = 'pu'; u.ariaHidden = 'true';
+      u.append($('#u').content.cloneNode(true));
+      u.prepend(o); setTimeout(() => $('.pen', u).classList.add('in'), 600);
+      return [u, ' '];
     }));
   }
   if (hero) setTimeout(() => hero.classList.add('still'), 2600);
@@ -56,7 +61,10 @@
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
   }), { rootMargin: '0px 0px -8% 0px', threshold: .01 });
-  $$('.rv,svg.pen').forEach(el => io.observe(el));
+  $$('.rv').forEach(el => io.observe(el));
+  // Pencil and highlighter wait until the words are comfortably on screen.
+  const ink = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); ink.unobserve(e.target); } }), { rootMargin: '0px 0px -16% 0px' });
+  $$('main svg.pen,.hl').forEach(el => { if (!el.closest('h1[data-u]')) ink.observe(el); });
   // A fully clipped element never intersects, so curtains are watched through their parent.
   $$('.cur').forEach(el => seen(el.parentElement, on => on && el.classList.add('in'), { rootMargin: '0px 0px -12% 0px' }));
 
@@ -234,20 +242,6 @@
     seen(tunes, on => { if (!on) v.pause(); });
     document.addEventListener('click', e => { if (e.target.closest('.play')) v.pause(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) v.pause(); });
-  }
-
-  /* ---------- film look demo ---------- */
-  const look = $('.look');
-  if (look) {
-    const cv = $('canvas', look), n = cv.getContext('2d'); cv.width = cv.height = 420;
-    const d = n.createImageData(420, 420); for (let i = 0; i < d.data.length; i += 4) { const k = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255; } n.putImageData(d, 0, 0);
-    const amt = { 0: 0, 35: .07, 16: .13, 8: .21 };
-    $$('[data-look]').forEach(b => b.onclick = () => {
-      $$('[data-look]').forEach(o => o.setAttribute('aria-pressed', o === b));
-      const k = b.dataset.look; look.dataset.k = k; cv.style.opacity = amt[k]; cv.style.scale = k === '8' ? 1.7 : k === '16' ? 1.25 : 1;
-      $('#lookNote').textContent = b.dataset.note;
-    });
-    $('[data-look="35"]').click();
   }
 
   /* ---------- photobooth ---------- */

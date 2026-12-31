@@ -77,23 +77,34 @@
     }); };
     addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(move); } }, { passive: true }); move();
   }
-  if (fine && !calm) {
-    const cur = document.createElement('div'); cur.className = 'cursor'; cur.ariaHidden = 'true'; document.body.append(cur);
+  if (fine) {
+    const cur = document.createElement('div'), dot = document.createElement('div'), root = document.documentElement;
+    cur.className = 'cursor'; dot.className = 'cursor-dot'; cur.ariaHidden = dot.ariaHidden = 'true'; document.body.append(cur, dot);
+    const off = () => { cur.classList.remove('on'); dot.classList.remove('on'); };
     let x = 0, y = 0, tx = 0, ty = 0, run = false;
     const go = () => {
-      x += (tx - x) * .2; y += (ty - y) * .2; cur.style.transform = `translate3d(${x}px,${y}px,0)`;
+      const k = calm ? 1 : .3; x += (tx - x) * k; y += (ty - y) * k; cur.style.transform = `translate3d(${x}px,${y}px,0)`;
       if (Math.abs(tx - x) + Math.abs(ty - y) > .3) requestAnimationFrame(go); else run = false;
     };
     addEventListener('pointermove', e => {
-      tx = e.clientX; ty = e.clientY;
+      if (e.pointerType === 'touch') return;
+      // An open dialog sits above everything else on the page, so the cursor has to live inside it.
+      const home = $('dialog[open]') || document.body; if (cur.parentNode !== home) home.append(cur, dot);
+      root.classList.add('own-cursor');
+      tx = e.clientX; ty = e.clientY; dot.style.transform = `translate3d(${tx}px,${ty}px,0)`;
+      // Typing fields keep the text cursor; embedded players draw their own.
+      if (e.target.closest && e.target.closest('input:not([type=radio],[type=range],[type=checkbox]),textarea,select,iframe')) return off();
+      dot.classList.add('on');
       if (!cur.classList.contains('on')) { x = tx; y = ty; cur.classList.add('on'); }
       const t = e.target.closest && e.target.closest('[data-cur],a,button,summary,.seg label');
       const txt = t && t.dataset.cur || '';
-      cur.classList.toggle('lk', !!t && !txt); cur.classList.toggle('tx', !!txt);
+      cur.classList.toggle('lk', !!t && !txt); cur.classList.toggle('tx', !!txt); dot.classList.toggle('hid', !!txt);
+      const bg = e.target.closest && e.target.closest('.coral,.ribbon,.btn,.form'); cur.classList.toggle('ink', !!bg && !txt && !bg.matches('.form,.btn.line'));
       if (cur.textContent !== txt) cur.textContent = txt;
       if (!run) { run = true; requestAnimationFrame(go); }
     }, { passive: true });
-    document.documentElement.addEventListener('mouseleave', () => cur.classList.remove('on'));
+    root.addEventListener('mouseleave', off);
+    document.addEventListener('mouseover', e => { if (e.target.tagName === 'IFRAME') off(); });
   }
 
   /* ---------- film players: nothing loads from YouTube/Vimeo until tapped ---------- */

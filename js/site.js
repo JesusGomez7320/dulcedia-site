@@ -1,0 +1,336 @@
+// Dulce Día Cine: shared behaviour. Each block runs only if its markup is on the page.
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const phone = matchMedia('(max-width: 820px)');
+  const money = n => '$' + n.toLocaleString('en-US');
+  const seen = (el, fn, opt) => new IntersectionObserver(es => es.forEach(e => fn(e.isIntersecting, e)), opt).observe(el);
+
+  /* ---------- header, menu, phone bar ---------- */
+  const top = $('.top'), hero = $('.hero'), burger = $('.burger'), bar = $('.bar');
+  let last = scrollY;
+  const onScroll = () => {
+    const y = scrollY, open = document.body.classList.contains('menu');
+    top.classList.toggle('solid', !hero || y > hero.offsetHeight - 90);
+    if (Math.abs(y - last) > 6) { top.classList.toggle('away', !open && y > last && y > 500); last = y; }
+  };
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  const menu = on => {
+    document.body.classList.toggle('menu', on);
+    burger.setAttribute('aria-expanded', on);
+    burger.setAttribute('aria-label', on ? 'Close menu' : 'Open menu');
+  };
+  burger.addEventListener('click', () => menu(!document.body.classList.contains('menu')));
+  $('.nav').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('menu')) { menu(false); burger.focus(); } });
+  const ask = $('#contact') || $('#waitlist');
+  if (bar && ask) seen(ask, on => bar.classList.toggle('off', on), { rootMargin: '0px 0px -15% 0px' });
+
+  /* ---------- hero ---------- */
+  const h1 = $('.hero h1');
+  if (h1 && !calm) {
+    const words = h1.textContent.trim().split(/\s+/);
+    h1.setAttribute('aria-label', words.join(' '));
+    h1.replaceChildren(...words.flatMap((w, i) => {
+      const o = document.createElement('span'), s = document.createElement('span');
+      o.className = 'w'; o.ariaHidden = 'true'; s.textContent = w; s.style.animationDelay = i * 85 + 'ms'; o.append(s);
+      return [o, ' '];
+    }));
+  }
+  if (hero) setTimeout(() => hero.classList.add('still'), 2600);
+  // Videos start only when visible, and phones get the smaller file.
+  $$('video[data-src]').forEach(v => {
+    const saver = navigator.connection && navigator.connection.saveData;
+    if (saver || (calm && !v.hasAttribute('data-keep'))) return;
+    v.muted = true;
+    v.addEventListener('playing', () => v.classList.add('on'), { once: true });
+    seen(v, on => {
+      if (on) { if (!v.src) v.src = phone.matches && v.dataset.phone || v.dataset.src; v.play().catch(() => {}); }
+      else v.pause();
+    }, { rootMargin: '160px' });
+  });
+  // Drifting motes of light over the hero (large screens only).
+  const dust = $('.dust');
+  if (dust && fine && !calm) {
+    const c = dust.getContext('2d'); let w, h, live = false, raf;
+    const m = Array.from({ length: 20 }, () => ({ x: Math.random(), y: Math.random(), r: .7 + Math.random() * 1.9, s: .00012 + Math.random() * .0003, p: Math.random() * 6 }));
+    const size = () => { w = dust.width = dust.clientWidth; h = dust.height = dust.clientHeight; };
+    const draw = t => {
+      c.clearRect(0, 0, w, h);
+      m.forEach(d => {
+        d.y -= d.s; if (d.y < -.02) { d.y = 1.02; d.x = Math.random(); }
+        c.globalAlpha = .12 + .3 * Math.abs(Math.sin(t / 1900 + d.p));
+        c.fillStyle = '#FFE3B5'; c.beginPath(); c.arc((d.x + Math.sin(t / 5200 + d.p) * .012) * w, d.y * h, d.r, 0, 7); c.fill();
+      });
+      if (live) raf = requestAnimationFrame(draw);
+    };
+    size(); addEventListener('resize', size);
+    seen(dust, on => { live = on; cancelAnimationFrame(raf); if (on) raf = requestAnimationFrame(draw); });
+  }
+
+  /* ---------- reveals, parallax, cursor ---------- */
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }), { rootMargin: '0px 0px -8% 0px', threshold: .01 });
+  $$('.rv,.rings').forEach(el => io.observe(el));
+  // A fully clipped element never intersects, so curtains are watched through their parent.
+  $$('.cur').forEach(el => seen(el.parentElement, on => on && el.classList.add('in'), { rootMargin: '0px 0px -12% 0px' }));
+
+  const bands = $$('.band>img');
+  if (bands.length && !calm) {
+    let tick = false;
+    const move = () => { tick = false; bands.forEach(i => {
+      const r = i.parentElement.getBoundingClientRect();
+      if (r.bottom > 0 && r.top < innerHeight) i.style.transform = `translate3d(0,${((r.top + r.height / 2) / innerHeight - .5) * -r.height * .1}px,0)`;
+    }); };
+    addEventListener('scroll', () => { if (!tick) { tick = true; requestAnimationFrame(move); } }, { passive: true }); move();
+  }
+  if (fine && !calm) {
+    const cur = document.createElement('div'); cur.className = 'cursor'; cur.ariaHidden = 'true'; document.body.append(cur);
+    let x = 0, y = 0, tx = 0, ty = 0, run = false;
+    const go = () => {
+      x += (tx - x) * .2; y += (ty - y) * .2; cur.style.transform = `translate3d(${x}px,${y}px,0)`;
+      if (Math.abs(tx - x) + Math.abs(ty - y) > .3) requestAnimationFrame(go); else run = false;
+    };
+    addEventListener('pointermove', e => {
+      tx = e.clientX; ty = e.clientY;
+      if (!cur.classList.contains('on')) { x = tx; y = ty; cur.classList.add('on'); }
+      const t = e.target.closest && e.target.closest('[data-cur],a,button,summary,.seg label');
+      const txt = t && t.dataset.cur || '';
+      cur.classList.toggle('lk', !!t && !txt); cur.classList.toggle('tx', !!txt);
+      if (cur.textContent !== txt) cur.textContent = txt;
+      if (!run) { run = true; requestAnimationFrame(go); }
+    }, { passive: true });
+    document.documentElement.addEventListener('mouseleave', () => cur.classList.remove('on'));
+  }
+
+  /* ---------- film players: nothing loads from YouTube/Vimeo until tapped ---------- */
+  $$('.play[data-id]').forEach(b => b.addEventListener('click', () => {
+    const { id, on } = b.dataset, f = document.createElement('iframe'), d = document.createElement('div');
+    f.src = on === 'youtube'
+      ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`
+      : `https://player.vimeo.com/video/${id}?autoplay=1&title=0&byline=0&portrait=0&playsinline=1`;
+    f.title = b.getAttribute('aria-label'); f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+    d.className = b.className.replace('cur', ''); d.append(f); b.replaceWith(d); f.focus();
+  }));
+
+  /* ---------- portfolio strip + lightbox ---------- */
+  const strip = $('.strip');
+  if (strip) {
+    const items = $$('button', strip), mark = $('.track i'), box = $('.box'), pic = $('img', box), cap = $('p', box);
+    let at = 0, moved = 0;
+    const shown = () => items.filter(b => !b.hidden);
+    const prog = () => {
+      const span = strip.scrollWidth, w = Math.min(100, strip.clientWidth / span * 100);
+      mark.style.width = w + '%'; mark.style.left = strip.scrollLeft / span * 100 + '%';
+    };
+    strip.addEventListener('scroll', prog, { passive: true }); addEventListener('resize', prog); addEventListener('load', prog); prog();
+    const by = d => strip.scrollBy({ left: d * Math.min(strip.clientWidth * .8, 900), behavior: calm ? 'auto' : 'smooth' });
+    $('#folioPrev').onclick = () => by(-1); $('#folioNext').onclick = () => by(1);
+    $$('[data-filter]').forEach(c => c.onclick = () => {
+      $$('[data-filter]').forEach(o => o.setAttribute('aria-pressed', o === c));
+      items.forEach(b => b.hidden = c.dataset.filter !== 'all' && b.dataset.k !== c.dataset.filter);
+      strip.scrollLeft = 0; prog();
+    });
+    let down = false, sx, sl;
+    strip.addEventListener('pointerdown', e => { moved = 0; if (e.pointerType === 'mouse' && !e.button) { down = true; sx = e.clientX; sl = strip.scrollLeft; } });
+    addEventListener('pointermove', e => { if (down) { moved = Math.abs(e.clientX - sx); if (moved > 4) { strip.classList.add('drag'); strip.scrollLeft = sl - (e.clientX - sx); } } });
+    addEventListener('pointerup', () => { down = false; strip.classList.remove('drag'); });
+    strip.addEventListener('dragstart', e => e.preventDefault());
+    const show = i => { const l = shown(); at = (i + l.length) % l.length; const s = $('img', l[at]); pic.src = l[at].dataset.full; pic.alt = s.alt; cap.textContent = `${s.alt} · ${at + 1} of ${l.length}`; };
+    items.forEach(b => b.addEventListener('click', () => { if (moved > 6) return; show(shown().indexOf(b)); box.showModal(); }));
+    $('.p', box).onclick = () => show(at - 1); $('.n', box).onclick = () => show(at + 1); $('.x', box).onclick = () => box.close();
+    box.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+    box.addEventListener('click', e => { if (e.target === box) box.close(); });
+    let tx; box.addEventListener('touchstart', e => tx = e.touches[0].clientX, { passive: true });
+    box.addEventListener('touchend', e => { const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 45) show(at + (d < 0 ? 1 : -1)); });
+  }
+
+  /* ---------- comparison demos ---------- */
+  // The first time a demo scrolls into view the divider sweeps once, to show it can be moved.
+  const slider = (box, after) => {
+    const r = $('input', box); let touched = false;
+    const set = v => {
+      r.value = v; box.style.setProperty('--at', v + '%');
+      $('.l', box).style.opacity = v < 16 ? 0 : 1; $('.r', box).style.opacity = v > 84 ? 0 : 1;
+      if (after) after(+v);
+    };
+    r.addEventListener('input', () => { touched = true; set(r.value); });
+    r.addEventListener('pointerdown', () => { touched = true; });
+    if (fine) box.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !e.buttons) { touched = true; const b = box.getBoundingClientRect(); set(Math.max(0, Math.min(100, (e.clientX - b.left) / b.width * 100))); } });
+    let done = false;
+    seen(box, on => {
+      if (!on || done) return; done = true;
+      if (calm) return;
+      const t0 = performance.now();
+      const sweep = t => { if (touched) return; const p = Math.min(1, (t - t0) / 2600); set(50 + Math.sin(p * Math.PI * 2) * 34 * (1 - p * .25)); if (p < 1) requestAnimationFrame(sweep); else set(50); };
+      requestAnimationFrame(sweep);
+    }, { threshold: .55 });
+    return set;
+  };
+
+  const edit = $('#editCompare');
+  if (edit) {
+    const set = slider(edit), [aft, bef] = $$('img', edit), th = $$('.thumbs button'); let i = 0, want = 0;
+    const pick = async n => {
+      i = (n + th.length) % th.length; const id = th[i].dataset.pair, my = ++want;
+      th.forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+      const row = th[i].parentElement; row.scrollTo({ left: th[i].offsetLeft - row.offsetLeft - row.clientWidth / 2 + 29, behavior: calm ? 'auto' : 'smooth' });
+      const [a, b] = ['A', 'B'].map(v => { const im = new Image(); im.src = `/assets/web/edit/${id}_${v}.webp`; return im; });
+      await Promise.all([a.decode(), b.decode()]).catch(() => {});
+      if (my !== want) return;
+      aft.src = a.src; bef.src = b.src; set(50);
+    };
+    th.forEach((b, k) => b.onclick = () => pick(k));
+    $('#editPrev').onclick = () => pick(i - 1); $('#editNext').onclick = () => pick(i + 1);
+  }
+
+  // One video file holds RAW and graded side by side, so both halves always stay in sync.
+  $$('.vcmp').forEach(box => {
+    const cv = $('canvas', box), g = cv.getContext('2d', { alpha: false }), v = document.createElement('video');
+    v.muted = v.loop = v.playsInline = true; v.preload = 'none';
+    let pos = 50, raf, want = false;
+    const btn = $('#' + box.dataset.btn);
+    const paint = () => {
+      if (v.readyState < 2) return;
+      const hw = v.videoWidth / 2, h = v.videoHeight, W = cv.width, H = cv.height, cut = W * pos / 100;
+      g.drawImage(v, hw, 0, hw, h, 0, 0, W, H);
+      if (cut < W) { g.save(); g.beginPath(); g.rect(cut, 0, W, H); g.clip(); g.drawImage(v, 0, 0, hw, h, 0, 0, W, H); g.restore(); }
+      cv.style.visibility = 'visible';
+    };
+    slider(box, p => { pos = p; paint(); });
+    const loop = () => { paint(); if (!v.paused) raf = requestAnimationFrame(loop); };
+    const label = () => { btn.textContent = v.paused ? 'Play motion' : 'Pause motion'; };
+    v.addEventListener('playing', () => { cancelAnimationFrame(raf); loop(); label(); }); v.addEventListener('pause', label);
+    const start = () => { if (!v.src) v.src = box.dataset.v; v.play().catch(() => {}); };
+    btn.onclick = () => { want = v.paused; want ? start() : v.pause(); };
+    want = !calm;
+    seen(box, on => { on && want ? start() : v.pause(); }, { threshold: .25 });
+  });
+
+  /* ---------- content page: wide to vertical ---------- */
+  const morph = $('.morph');
+  if (morph) {
+    const tabs = $$('[data-fmt]'); let auto = true;
+    const fmt = k => { morph.classList.toggle('tall', k === 'tall'); tabs.forEach(t => t.setAttribute('aria-pressed', t.dataset.fmt === k)); };
+    tabs.forEach(t => t.onclick = () => { auto = false; fmt(t.dataset.fmt); });
+    seen(morph, on => { if (on && auto) { auto = false; setTimeout(() => fmt('tall'), 1400); } }, { threshold: .6 });
+  }
+
+  /* ---------- film look demo ---------- */
+  const look = $('.look');
+  if (look) {
+    const cv = $('canvas', look), n = cv.getContext('2d'); cv.width = cv.height = 420;
+    const d = n.createImageData(420, 420); for (let i = 0; i < d.data.length; i += 4) { const k = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = k; d.data[i + 3] = 255; } n.putImageData(d, 0, 0);
+    const amt = { 0: 0, 35: .07, 16: .13, 8: .21 };
+    $$('[data-look]').forEach(b => b.onclick = () => {
+      $$('[data-look]').forEach(o => o.setAttribute('aria-pressed', o === b));
+      const k = b.dataset.look; look.dataset.k = k; cv.style.opacity = amt[k]; cv.style.scale = k === '8' ? 1.7 : k === '16' ? 1.25 : 1;
+      $('#lookNote').textContent = b.dataset.note;
+    });
+    $('[data-look="35"]').click();
+  }
+
+  /* ---------- photobooth ---------- */
+  const go = $('#boothGo');
+  if (go) {
+    const lens = $('.lens'), flash = $('.flash'), strip = $('.pstrip'), pics = go.dataset.pics.split(',');
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    go.onclick = async () => {
+      go.disabled = true; strip.classList.remove('go');
+      const four = [...pics].sort(() => Math.random() - .5).slice(0, 4);
+      four.forEach((p, i) => $$('img', strip)[i].src = p);
+      for (const n of [3, 2, 1]) { lens.textContent = n; await wait(calm ? 200 : 700); }
+      for (const p of four) {
+        const im = new Image(); im.src = p; im.alt = ''; await im.decode().catch(() => {}); lens.replaceChildren(im);
+        if (!calm) { flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); }
+        await wait(620);
+      }
+      strip.classList.add('go'); await wait(calm ? 100 : 2700); go.textContent = 'Take another strip'; go.disabled = false;
+    };
+  }
+
+  /* ---------- packages ---------- */
+  $$('[data-tab]').forEach(t => t.onclick = () => {
+    $$('[data-tab]').forEach(o => { const on = o === t; o.setAttribute('aria-pressed', on); $('#' + o.dataset.tab).hidden = !on; });
+    $('#' + t.dataset.tab).querySelectorAll('.rv').forEach(e => e.classList.add('in'));
+  });
+
+  /* ---------- inquiry form ---------- */
+  const form = $('form[name=inquire]');
+  const attach = (base, extras, total, service) => {
+    if (!form) return;
+    $('#builder_base').value = base; $('#builder_addons').value = extras; $('#builder_total').value = total;
+    const got = $('.got'); got.hidden = !base && !extras;
+    $('.got span').textContent = [base, extras].filter(Boolean).join(', ') + (total && !base.includes(total) || extras ? `. Estimate: ${total}` : '');
+    if (service) { const r = $$('input[name=service]', form).find(i => i.value === service); if (r) r.checked = true; }
+  };
+  const toForm = () => { const c = $('#contact'); c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' }); setTimeout(() => $('#name').focus({ preventScroll: true }), calm ? 0 : 900); };
+  if (form) {
+    $('.got button').onclick = () => attach('', '', '');
+    $$('[data-pick]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); attach(b.dataset.pick, '', b.dataset.total, b.dataset.service); toForm(); }));
+    const d = $('.datebar');
+    if (d) d.addEventListener('submit', e => { e.preventDefault(); $('#date').value = $('input', d).value; toForm(); });
+    const want = new URLSearchParams(location.search).get('service');
+    if (want) $$('input[name=service]', form).forEach(i => { if (i.value === want) i.checked = true; });
+    form.addEventListener('submit', () => { try { sessionStorage.setItem('inquirySent', '1'); } catch (_) {} });
+  }
+  $$('input[type=date]').forEach(i => { const n = new Date(); i.min = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; });
+
+  /* ---------- build your day: edit prices here ---------- */
+  const build = $('.build');
+  if (build) {
+    const FILM = { 6: [1500, 2300], 8: [1800, 2600], 12: [2300, 3200] };   // [1 videographer, 2 videographers]
+    const PHOTO = { 6: [1200, 1800], 8: [1500, 2100], 12: [1900, 2600] };  // [1 photographer, 2 photographers]
+    const HOUR = { film: [200, 300], photo: [150, 250] };
+    const EXTRAS = [
+      { k: 'reels', name: 'Vertical highlight reel', note: 'Short social media edit. One is $550, two are $850.', max: 2, cost: n => [0, 550, 850][n] },
+      { k: 'film', name: 'Wedding highlight film', note: 'A cinematic 3–4 minute film. $750.', max: 1, cost: n => n * 750 },
+      { k: 'doc', name: 'Documentary edit', note: 'Longer moments, such as the ceremony and speeches. $850.', max: 1, cost: n => n * 850 },
+      { k: 'conv', name: 'Vertical conversion', note: 'Your film reframed for phones. $200.', max: 1, cost: n => n * 200 },
+      { k: 'drone', name: 'Drone coverage', note: '$350.', max: 1, cost: n => n * 350 },
+      { k: 'fh', name: 'Extra film hour', max: 4, on: s => s.fh > 0 && s.fh < 12, cost: (n, s) => n * HOUR.film[s.fc - 1], live: s => `${money(HOUR.film[s.fc - 1])} per hour with ${s.fc} videographer${s.fc > 1 ? 's' : ''}.` },
+      { k: 'ph', name: 'Extra photo hour', max: 4, on: s => s.ph > 0 && s.ph < 12, cost: (n, s) => n * HOUR.photo[s.pc - 1], live: s => `${money(HOUR.photo[s.pc - 1])} per hour with ${s.pc} photographer${s.pc > 1 ? 's' : ''}.` },
+      { k: 'roll', name: '35mm film photography', note: 'Three rolls of real film. $350.', max: 1, cost: n => n * 350 },
+      { k: 'more', name: 'Additional film roll', note: '$65 each.', max: 5, on: (s, q) => q.roll > 0, cost: n => n * 65 }
+    ];
+    const q = Object.fromEntries(EXTRAS.map(e => [e.k, 0])), list = $('#extras'), bl = $('.bar'); let shownTotal = 0, out = {}, near = false;
+    list.innerHTML = EXTRAS.map(e => `<div class="ex" data-k="${e.k}"><div><strong>${e.name}</strong><span class="soft">${e.note || ''}</span></div><div class="step"><button type="button" data-d="-1" aria-label="Remove ${e.name}">−</button><output>0</output><button type="button" data-d="1" aria-label="Add ${e.name}">+</button></div></div>`).join('');
+    const val = n => +$(`input[name=${n}]:checked`, build).value;
+    const hrs = h => h === 12 ? 'All day (up to 12 hours)' : h + ' hours';
+    const barHome = bl ? bl.innerHTML : '';
+    const paintBar = () => { if (!bl) return; bl.innerHTML = near && out.total ? `<p>Your estimate<b>${money(out.total)}</b></p><button class="btn" type="button">Send with inquiry</button>` : barHome; const b = $('button', bl); if (b) b.onclick = send; };
+    const count = to => {
+      const el = $('#total'), from = shownTotal, t0 = performance.now(); shownTotal = to;
+      if (calm) return void (el.textContent = money(to));
+      const f = t => { if (shownTotal !== to) return; const p = Math.min(1, (t - t0) / 500); el.textContent = money(Math.round(from + (to - from) * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(f); };
+      requestAnimationFrame(f);
+    };
+    const sync = () => {
+      const s = { fh: val('fh'), fc: val('fc'), ph: val('ph'), pc: val('pc') }, base = [], ex = []; let total = 0;
+      $('#filmCrew').hidden = !s.fh; $('#photoCrew').hidden = !s.ph;
+      if (s.fh) { const c = FILM[s.fh][s.fc - 1]; base.push([`Film: ${hrs(s.fh)}, ${s.fc} videographer${s.fc > 1 ? 's' : ''}`, c]); }
+      if (s.ph) { const c = PHOTO[s.ph][s.pc - 1]; base.push([`Photo: ${hrs(s.ph)}, ${s.pc} photographer${s.pc > 1 ? 's' : ''}`, c]); }
+      EXTRAS.forEach(e => {
+        const row = $(`[data-k=${e.k}]`, list), ok = !e.on || e.on(s, q); if (!ok) q[e.k] = 0; row.hidden = !ok; if (!ok) return;
+        if (e.live) $('.soft', row).textContent = e.live(s);
+        $('output', row).textContent = q[e.k]; const [a, b] = $$('button', row); a.disabled = !q[e.k]; b.disabled = q[e.k] >= e.max;
+        if (q[e.k]) ex.push([e.name + (q[e.k] > 1 ? ` × ${q[e.k]}` : ''), e.cost(q[e.k], s)]);
+      });
+      [...base, ...ex].forEach(r => total += r[1]);
+      $('#sumList').replaceChildren(...[...base, ...ex].map(([a, b]) => { const li = document.createElement('li'), x = document.createElement('span'), y = document.createElement('span'); x.textContent = a; y.textContent = money(b); li.append(x, y); return li; }));
+      $('#sumEmpty').hidden = !!total; $('#sendBuild').disabled = !total; count(total);
+      const f = l => l.map(r => `${r[0]} (${money(r[1])})`).join(', ');
+      out = { base: f(base), ex: f(ex), total, svc: s.fh && s.ph ? 'Photo and film' : s.fh ? 'Film' : s.ph ? 'Photo' : '' }; paintBar();
+    };
+    function send() { attach(out.base, out.ex, money(out.total), out.svc); toForm(); }
+    build.addEventListener('change', sync);
+    list.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; const k = b.closest('.ex').dataset.k, m = EXTRAS.find(x => x.k === k).max; q[k] = Math.max(0, Math.min(m, q[k] + +b.dataset.d)); sync(); });
+    $('#sendBuild').onclick = send;
+    $('#clearBuild').onclick = () => { Object.keys(q).forEach(k => q[k] = 0); $$('input', build).forEach(i => i.checked = i.defaultChecked); sync(); };
+    seen(build, on => { near = on; paintBar(); });
+    sync();
+  }
+})();
